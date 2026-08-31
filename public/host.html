@@ -377,11 +377,8 @@ socket.on('gameState', (state) => {
   updatePlayers(state.players);
   updatePointsBig(state.points);
 
-  if (state.buzzedPlayer && ['round1','round2'].includes(state.phase)) {
+  if (state.buzzedPlayer) {
     document.getElementById('buzzedName').textContent = state.buzzedPlayer.name;
-    showSection('sectionBuzzed');
-  } else {
-    hideSection('sectionBuzzed');
   }
 
   if (state.round3.lowestBidder && !state.round3.active) {
@@ -448,6 +445,11 @@ function updatePhase(phase) {
     showSection('sectionGameover');
   }
   showSection('sectionFinal', phase === 'lobby' || phase === 'gameover');
+
+  // sectionBuzzed is shown on top of other sections — must be after hideAllSections
+  if (gameState.buzzedPlayer && ['round1', 'round2'].includes(phase)) {
+    showSection('sectionBuzzed');
+  }
 }
 
 function hideAllSections() {
