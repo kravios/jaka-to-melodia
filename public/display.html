@@ -227,6 +227,32 @@
   }
   .final-player-name { font-size: 2.5rem; font-weight: 900; }
 
+  /* SONG REVEAL OVERLAY */
+  .reveal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.88);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    animation: fadeIn 0.4s;
+    text-align: center;
+    padding: 40px;
+  }
+  .reveal-result {
+    font-size: 2rem; font-weight: 900; letter-spacing: 4px;
+    text-transform: uppercase; margin-bottom: 32px;
+  }
+  .reveal-title {
+    font-size: 4.5rem; font-weight: 900; color: #f7c948;
+    text-shadow: 0 0 40px rgba(247,201,72,0.6);
+    line-height: 1.1; margin-bottom: 16px;
+  }
+  .reveal-artist {
+    font-size: 2.2rem; color: #aaa; font-weight: 400;
+  }
+
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   @keyframes popIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
@@ -318,6 +344,13 @@
 
   <!-- HIDDEN AUDIO PLAYER -->
   <audio id="gameAudio" preload="auto"></audio>
+
+  <!-- SONG REVEAL OVERLAY -->
+  <div class="reveal-overlay" id="revealOverlay">
+    <div class="reveal-result" id="revealResult"></div>
+    <div class="reveal-title" id="revealTitle"></div>
+    <div class="reveal-artist" id="revealArtist"></div>
+  </div>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
@@ -428,6 +461,19 @@ socket.on('biddingClosed', ({ winner, seconds }) => {
 });
 
 let lastState = null;
+let revealTimer = null;
+
+socket.on('songReveal', ({ title, artist, correct }) => {
+  clearTimeout(revealTimer);
+  const overlay = document.getElementById('revealOverlay');
+  const result  = document.getElementById('revealResult');
+  result.textContent = correct ? '✓ ZGADNIĘTO!' : '✗ Nikt nie odgadł';
+  result.style.color  = correct ? '#27ae60' : '#e74c3c';
+  document.getElementById('revealTitle').textContent  = title;
+  document.getElementById('revealArtist').textContent = artist;
+  overlay.style.display = 'flex';
+  revealTimer = setTimeout(() => { overlay.style.display = 'none'; }, 5000);
+});
 
 function updateBidDisplay() {
   if (!lastState) return;

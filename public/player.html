@@ -336,6 +336,14 @@
     }
   });
 
+  socket.on('songReveal', ({ title, artist, correct }) => {
+    const msg = correct
+      ? '✓ Zgadnięto: ' + title + ' – ' + artist
+      : '✗ Nikt nie odgadł: ' + title + ' – ' + artist;
+    document.getElementById('waitingMsg').textContent = msg;
+    setTimeout(() => { document.getElementById('waitingMsg').textContent = ''; }, 5000);
+  });
+
   socket.on('gameOver', ({ rankings }) => {
     renderScoreboard(rankings);
     document.getElementById('status').textContent = 'Koniec gry!';

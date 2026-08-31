@@ -339,6 +339,7 @@ io.on('connection', (socket) => {
 
   socket.on('correctAnswer', () => {
     if (!isHost()) return;
+    const song = gameState.currentSong;
     if (gameState.buzzedPlayer && gameState.players[gameState.buzzedPlayer]) {
       gameState.players[gameState.buzzedPlayer].score += gameState.points;
       io.emit('answerResult', {
@@ -348,6 +349,7 @@ io.on('connection', (socket) => {
         points: gameState.points
       });
     }
+    if (song) io.emit('songReveal', { title: song.title, artist: song.artist, correct: true });
     resetBuzz();
     stopPointsTimer();
     audioCmd('reset');
@@ -369,8 +371,28 @@ io.on('connection', (socket) => {
     if (wrongId) gameState.wrongAnswerers.push(wrongId);
     gameState.buzzedPlayer = null;
     gameState.buzzLocked = false;
-    io.emit('buzzReset');
-    broadcastState();
+
+    // Check if all active players have answered wrong
+    const activePlayers = Object.entries(gameState.players)
+      .filter(([, p]) => !p.isHost)
+      .map(([id]) => id);
+    const allWrong = activePlayers.length > 0 &&
+      activePlayers.every(id => gameState.wrongAnswerers.includes(id));
+
+    if (allWrong) {
+      const song = gameState.currentSong;
+      if (song) io.emit('songReveal', { title: song.title, artist: song.artist, correct: false });
+      stopPointsTimer();
+      audioCmd('reset');
+      gameState.currentSong = null;
+      gameState.currentCategory = null;
+      gameState.wrongAnswerers = [];
+      broadcastState();
+      sendHostState();
+    } else {
+      io.emit('buzzReset');
+      broadcastState();
+    }
   });
 
   // ── Round 3 ─────────────────────────────────────────────────────────────────
