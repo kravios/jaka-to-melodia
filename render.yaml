@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: jaka-to-melodia
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/audio-files
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
