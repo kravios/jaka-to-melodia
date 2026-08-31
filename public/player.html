@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Jaka to melodia? - Gracz</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #1a1a2e;
+    color: white;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px;
+    user-select: none;
+  }
+  .header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+  }
+  .player-name { font-weight: 700; font-size: 1.1rem; color: #f7c948; }
+  .score { font-size: 1.4rem; font-weight: 900; }
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    gap: 20px;
+  }
+  .status {
+    font-size: 1rem;
+    color: #aaa;
+    text-align: center;
+    min-height: 24px;
+  }
+  .points-display {
+    font-size: 3rem;
+    font-weight: 900;
+    color: #f7c948;
+    display: none;
+  }
+  /* BUZZ BUTTON */
+  .buzz-btn {
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    border: none;
+    background: radial-gradient(circle at 35% 35%, #ff6b6b, #c0392b);
+    box-shadow: 0 8px 0 #7b0000, 0 0 40px rgba(255,107,107,0.4);
+    cursor: pointer;
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: white;
+    letter-spacing: 1px;
+    transition: transform 0.08s, box-shadow 0.08s;
+    display: none;
+  }
+  .buzz-btn:active:not(:disabled) {
+    transform: translateY(6px);
+    box-shadow: 0 2px 0 #7b0000;
+  }
+  .buzz-btn:disabled {
+    background: radial-gradient(circle at 35% 35%, #555, #333);
+    box-shadow: 0 8px 0 #111;
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  .buzz-btn.buzzed-me {
+    background: radial-gradient(circle at 35% 35%, #f7c948, #e67e22);
+    box-shadow: 0 8px 0 #8b6914, 0 0 60px rgba(247,201,72,0.5);
+  }
+  /* BID BUTTONS */
+  .bid-section { display: none; width: 100%; }
+  .bid-title { text-align: center; font-size: 1.1rem; color: #f7c948; margin-bottom: 12px; font-weight: 700; }
+  .bid-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+  }
+  .bid-btn {
+    padding: 18px 8px;
+    border-radius: 12px;
+    border: 2px solid #f7c948;
+    background: transparent;
+    color: #f7c948;
+    font-size: 1.3rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .bid-btn:active:not(:disabled) { background: #f7c948; color: #1a1a2e; }
+  .bid-btn:disabled { opacity: 0.3; cursor: not-allowed; border-color: #555; color: #555; }
+  .bid-btn.my-bid { background: #f7c948; color: #1a1a2e; border-color: #f7c948; }
+  /* FEEDBACK */
+  .feedback {
+    font-size: 1.2rem;
+    font-weight: 700;
+    padding: 16px 24px;
+    border-radius: 16px;
+    text-align: center;
+    display: none;
+    animation: pulse 0.4s ease;
+  }
+  .feedback.correct { background: #27ae60; }
+  .feedback.wrong { background: #c0392b; }
+  @keyframes pulse {
+    0% { transform: scale(0.9); } 50% { transform: scale(1.05); } 100% { transform: scale(1); }
+  }
+  .waiting-msg {
+    color: #666;
+    font-size: 1rem;
+    text-align: center;
+  }
+  .final-waiting {
+    text-align: center;
+    padding: 20px;
+  }
+  .final-waiting .big { font-size: 1.5rem; font-weight: 700; }
+  .final-waiting .small { color: #aaa; margin-top: 8px; }
+  .scoreboard { width: 100%; max-width: 340px; }
+  .score-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-bottom: 4px;
+    background: #16213e;
+    font-size: 0.95rem;
+  }
+  .score-row.me { background: #2d4a8a; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="player-name" id="playerName">Gracz</div>
+  <div class="score"><span id="myScore">0</span> pkt</div>
+</div>
+
+<div class="main">
+  <div class="status" id="status">Oczekiwanie na start gry...</div>
+  <div class="points-display" id="pointsDisplay"></div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <button class="buzz-btn" id="buzzBtn" onclick="buzz()">BUZZ!</button>
+
+  <div class="bid-section" id="bidSection">
+    <div class="bid-title">Licytuję... ile sekund mi wystarczy?</div>
+    <div class="bid-grid" id="bidGrid"></div>
+  </div>
+
+  <div class="waiting-msg" id="waitingMsg"></div>
+</div>
+
+<div class="scoreboard" id="scoreboard"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+  let myId = null;
+  let myName = sessionStorage.getItem('playerName') || 'Gracz';
+  let myBid = null;
+  let phase = 'lobby';
+  let buzzLocked = false;
+  let buzzedId = null;
+
+  document.getElementById('playerName').textContent = myName;
+
+  socket.on('connect', () => {
+    myId = socket.id;
+    socket.emit('joinPlayer', myName);
+  });
+
+  socket.on('joinedAsPlayer', ({ name }) => {
+    myName = name;
+    document.getElementById('playerName').textContent = name;
+  });
+
+  socket.on('gameState', (state) => {
+    phase = state.phase;
+    buzzLocked = state.buzzLocked;
+    buzzedId = state.buzzedPlayer?.id || null;
+
+    // update my score
+    const me = state.players.find(p => p.id === myId);
+    if (me) document.getElementById('myScore').textContent = me.score;
+
+    // scoreboard
+    renderScoreboard(state.players);
+
+    // update points
+    if (['round1','round2'].includes(phase)) {
+      document.getElementById('pointsDisplay').style.display = 'block';
+      document.getElementById('pointsDisplay').textContent = state.points + ' pkt';
+    } else {
+      document.getElementById('pointsDisplay').style.display = 'none';
+    }
+
+    // manage views
+    const buzzBtn = document.getElementById('buzzBtn');
+    const bidSection = document.getElementById('bidSection');
+    const waitingMsg = document.getElementById('waitingMsg');
+    const status = document.getElementById('status');
+
+    if (phase === 'lobby') {
+      buzzBtn.style.display = 'none';
+      bidSection.style.display = 'none';
+      status.textContent = 'Oczekiwanie na start gry...';
+      waitingMsg.textContent = '';
+    } else if (phase === 'round1' || phase === 'round2') {
+      bidSection.style.display = 'none';
+      buzzBtn.style.display = 'block';
+      const roundLabel = phase === 'round1' ? 'Runda 1' : 'Runda 2';
+      status.textContent = roundLabel + (state.currentCategory ? ' – ' + state.currentCategory : '');
+      if (buzzedId === myId) {
+        buzzBtn.disabled = true;
+        buzzBtn.classList.add('buzzed-me');
+        buzzBtn.textContent = 'ODPOWIADASZ!';
+        waitingMsg.textContent = '';
+      } else if (buzzedId) {
+        buzzBtn.disabled = true;
+        buzzBtn.classList.remove('buzzed-me');
+        buzzBtn.textContent = 'BUZZ!';
+        waitingMsg.textContent = state.buzzedPlayer?.name + ' buzzyje!';
+      } else {
+        buzzBtn.disabled = buzzLocked;
+        buzzBtn.classList.remove('buzzed-me');
+        buzzBtn.textContent = 'BUZZ!';
+        waitingMsg.textContent = '';
+      }
+    } else if (phase === 'round3') {
+      buzzBtn.style.display = 'none';
+      status.textContent = 'Runda 3 – Licytacja';
+      if (state.round3.active) {
+        bidSection.style.display = 'block';
+        renderBidButtons(state.round3.lowestBid, state.round3.bids);
+      } else {
+        bidSection.style.display = 'none';
+        if (state.round3.lowestBidder) {
+          const winner = state.players.find(p => p.id === state.round3.lowestBidder);
+          waitingMsg.textContent = (winner?.name || '?') + ' wygrywa licytację (' + state.round3.lowestBid + 's)';
+        }
+      }
+    } else if (phase === 'final') {
+      buzzBtn.style.display = 'none';
+      bidSection.style.display = 'none';
+      status.textContent = 'FINAŁ';
+      if (state.final.player?.id === myId) {
+        waitingMsg.textContent = 'Ty odpowiadasz! Słuchaj uważnie.';
+      } else {
+        waitingMsg.textContent = (state.final.player?.name || '?') + ' odpowiada w finale';
+      }
+    } else if (phase === 'gameover') {
+      buzzBtn.style.display = 'none';
+      bidSection.style.display = 'none';
+      status.textContent = 'Koniec gry!';
+      waitingMsg.textContent = 'Sprawdź wyniki na ekranie.';
+    }
+  });
+
+  socket.on('pointsUpdate', (pts) => {
+    document.getElementById('pointsDisplay').textContent = pts + ' pkt';
+  });
+
+  socket.on('buzzReset', () => {
+    const buzzBtn = document.getElementById('buzzBtn');
+    buzzBtn.disabled = false;
+    buzzBtn.classList.remove('buzzed-me');
+    buzzBtn.textContent = 'BUZZ!';
+    document.getElementById('waitingMsg').textContent = '';
+    hideFeedback();
+  });
+
+  socket.on('playerBuzzed', ({ id, name }) => {
+    const waitingMsg = document.getElementById('waitingMsg');
+    if (id === myId) {
+      waitingMsg.textContent = '';
+    } else {
+      waitingMsg.textContent = name + ' naciska buzzer!';
+    }
+  });
+
+  socket.on('answerResult', ({ correct, playerId, playerName, points }) => {
+    if (playerId === myId) {
+      showFeedback(correct, correct ? '+' + points + ' pkt!' : 'Niestety, zła odpowiedź');
+    }
+    setTimeout(hideFeedback, 2500);
+  });
+
+  socket.on('biddingStarted', () => {
+    myBid = null;
+    document.getElementById('waitingMsg').textContent = '';
+    renderBidButtons(7, {});
+  });
+
+  socket.on('bidPlaced', ({ playerId, seconds }) => {
+    if (playerId !== myId) {
+      document.getElementById('waitingMsg').textContent = 'Najniższa oferta: ' + seconds + 's';
+    }
+  });
+
+  socket.on('biddingClosed', ({ winner, seconds }) => {
+    document.getElementById('bidSection').style.display = 'none';
+    if (winner?.id === myId) {
+      document.getElementById('waitingMsg').textContent = 'Wygrałeś licytację! Słuchasz ' + seconds + 's.';
+    } else {
+      document.getElementById('waitingMsg').textContent = (winner?.name || '?') + ' słucha ' + seconds + 's';
+    }
+  });
+
+  socket.on('gameOver', ({ rankings }) => {
+    renderScoreboard(rankings);
+    document.getElementById('status').textContent = 'Koniec gry!';
+  });
+
+  function buzz() {
+    if (['round1','round2'].includes(phase) && !buzzLocked) {
+      socket.emit('buzz');
+    }
+  }
+
+  function placeBid(seconds) {
+    if (myBid !== null && myBid <= seconds) return;
+    socket.emit('placeBid', seconds);
+    myBid = seconds;
+  }
+
+  function renderBidButtons(lowestBid, bids) {
+    const grid = document.getElementById('bidGrid');
+    const myCurrentBid = bids[myId];
+    grid.innerHTML = '';
+    for (let s = 7; s >= 1; s--) {
+      const btn = document.createElement('button');
+      btn.className = 'bid-btn';
+      btn.textContent = s + 's';
+      if (s === 7) btn.style.gridColumn = 'span 1'; // adjust layout
+      if (myCurrentBid === s) btn.classList.add('my-bid');
+      if (s >= lowestBid || (myCurrentBid !== undefined && s >= myCurrentBid)) {
+        btn.disabled = true;
+      }
+      btn.onclick = () => placeBid(s);
+      grid.appendChild(btn);
+    }
+    document.getElementById('bidSection').style.display = 'block';
+  }
+
+  function renderScoreboard(players) {
+    const sb = document.getElementById('scoreboard');
+    if (!players || players.length === 0) { sb.innerHTML = ''; return; }
+    sb.innerHTML = players.map(p => `
+      <div class="score-row ${p.id === myId ? 'me' : ''}">
+        <span>${p.name}</span>
+        <span>${p.score} pkt</span>
+      </div>
+    `).join('');
+  }
+
+  function showFeedback(correct, text) {
+    const el = document.getElementById('feedback');
+    el.className = 'feedback ' + (correct ? 'correct' : 'wrong');
+    el.textContent = text;
+    el.style.display = 'block';
+  }
+  function hideFeedback() {
+    document.getElementById('feedback').style.display = 'none';
+  }
+</script>
+</body>
+</html>

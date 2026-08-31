@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jaka to melodia? – Ekran</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'Arial', sans-serif;
+    background: #0a0a1a;
+    color: white;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Starfield background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(41,128,185,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(247,201,72,0.1) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .screen { width: 100vw; height: 100vh; display: flex; flex-direction: column; position: relative; }
+
+  /* TOP BAR */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 48px;
+    background: rgba(22,33,62,0.8);
+    backdrop-filter: blur(10px);
+    border-bottom: 2px solid #f7c948;
+    flex-shrink: 0;
+  }
+  .show-title { font-size: 2rem; font-weight: 900; letter-spacing: 2px; }
+  .show-title span { color: #f7c948; }
+  .round-indicator { font-size: 1.4rem; font-weight: 700; color: #f7c948; }
+
+  /* MAIN AREA */
+  .main-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 48px;
+    gap: 40px;
+  }
+
+  /* CATEGORY BOARD */
+  .category-board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    flex: 1;
+    max-width: 800px;
+  }
+  .cat-tile {
+    background: linear-gradient(135deg, #1a2a5e, #0d1635);
+    border: 2px solid #2d4a8a;
+    border-radius: 16px;
+    padding: 28px 16px;
+    text-align: center;
+    font-size: 1.4rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+    transition: all 0.3s;
+    cursor: default;
+  }
+  .cat-tile.selected {
+    border-color: #f7c948;
+    background: linear-gradient(135deg, #2d3b6e, #1a2a4e);
+    box-shadow: 0 0 30px rgba(247,201,72,0.3);
+  }
+  .cat-tile.empty { opacity: 0.3; }
+
+  /* POINTS DISPLAY */
+  .points-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-width: 200px;
+  }
+  .points-label { font-size: 1rem; color: #aaa; text-transform: uppercase; letter-spacing: 2px; }
+  .points-value {
+    font-size: 5rem;
+    font-weight: 900;
+    color: #f7c948;
+    text-shadow: 0 0 30px rgba(247,201,72,0.5);
+    line-height: 1;
+  }
+
+  /* BUZZ OVERLAY */
+  .buzz-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    display: none;
+    animation: fadeIn 0.2s;
+  }
+  .buzz-box {
+    background: linear-gradient(135deg, #c0392b, #7b0000);
+    border: 4px solid #e74c3c;
+    border-radius: 24px;
+    padding: 48px 64px;
+    text-align: center;
+    box-shadow: 0 0 80px rgba(192,57,43,0.8);
+    animation: popIn 0.3s;
+  }
+  .buzz-box .buzz-label { font-size: 1.5rem; text-transform: uppercase; color: #ffaaaa; letter-spacing: 3px; }
+  .buzz-box .buzz-player { font-size: 4rem; font-weight: 900; margin: 12px 0; }
+
+  /* BID TABLE */
+  .bid-display {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(22,33,62,0.95);
+    border-top: 2px solid #f7c948;
+    padding: 16px 48px;
+    display: none;
+  }
+  .bid-row-display {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 24px;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  .bid-secs {
+    background: #f7c948;
+    color: #0a0a1a;
+    border-radius: 8px;
+    padding: 2px 10px;
+    font-size: 1rem;
+  }
+
+  /* SCOREBOARD - side */
+  .scoreboard-side {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 280px;
+  }
+  .score-tile {
+    background: rgba(22,33,62,0.8);
+    border: 1px solid #2d4a8a;
+    border-radius: 12px;
+    padding: 12px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1.1rem;
+  }
+  .score-tile.top1 { border-color: #f7c948; background: rgba(45,59,110,0.9); }
+  .score-pts { font-weight: 900; color: #f7c948; font-size: 1.3rem; }
+
+  /* LOBBY */
+  .lobby-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    text-align: center;
+  }
+  .lobby-title { font-size: 4rem; font-weight: 900; }
+  .lobby-title span { color: #f7c948; }
+  .lobby-sub { font-size: 1.5rem; color: #aaa; }
+  .qr-hint { font-size: 1.2rem; background: rgba(22,33,62,0.8); padding: 16px 32px; border-radius: 12px; border: 1px solid #f7c948; }
+
+  /* GAMEOVER */
+  .gameover-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+  .gameover-title { font-size: 3.5rem; font-weight: 900; color: #f7c948; }
+  .ranking-list { display: flex; flex-direction: column; gap: 12px; min-width: 400px; }
+  .rank-row {
+    background: rgba(22,33,62,0.8);
+    border-radius: 12px;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 1.4rem;
+    border: 1px solid #2d4a8a;
+  }
+  .rank-row:first-child { border-color: #f7c948; background: rgba(45,59,110,0.9); font-size: 1.8rem; }
+  .rank-pos { font-size: 2rem; }
+  .rank-name { flex: 1; font-weight: 700; }
+  .rank-score { color: #f7c948; font-weight: 900; }
+
+  /* FINAL */
+  .final-display {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+  }
+  .final-timer-big {
+    font-size: 8rem;
+    font-weight: 900;
+    color: #f7c948;
+    line-height: 1;
+    text-shadow: 0 0 60px rgba(247,201,72,0.7);
+  }
+  .final-timer-big.urgent { color: #e74c3c; text-shadow: 0 0 60px rgba(231,76,60,0.7); animation: blink 0.5s infinite; }
+  .final-correct-count {
+    font-size: 2rem;
+    color: #27ae60;
+    font-weight: 700;
+  }
+  .final-player-name { font-size: 2.5rem; font-weight: 900; }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes popIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+</style>
+</head>
+<body>
+<div class="screen" id="screen">
+
+  <!-- LOBBY -->
+  <div id="viewLobby" style="display:flex;flex-direction:column;height:100vh">
+    <div class="topbar">
+      <div class="show-title">Jaka to <span>melodia?</span></div>
+    </div>
+    <div class="lobby-screen">
+      <div class="lobby-title">Jaka to <span>melodia?</span></div>
+      <div class="lobby-sub">Dołącz do gry na swoim telefonie</div>
+      <div class="qr-hint" id="joinUrl">Adres strony: ładowanie...</div>
+      <div id="lobbyPlayers" style="font-size:1.2rem;color:#aaa"></div>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="viewGame" style="display:none;flex-direction:column;height:100vh">
+    <div class="topbar">
+      <div class="show-title">Jaka to <span>melodia?</span></div>
+      <div class="round-indicator" id="roundIndicator">RUNDA 1</div>
+    </div>
+    <div class="main-area">
+      <div class="category-board" id="categoryBoard"></div>
+      <div class="points-panel">
+        <div class="points-label">Punkty</div>
+        <div class="points-value" id="pointsValue">100</div>
+      </div>
+      <div class="scoreboard-side" id="scoreboardSide"></div>
+    </div>
+  </div>
+
+  <!-- ROUND 3 -->
+  <div id="viewRound3" style="display:none;flex-direction:column;height:100vh">
+    <div class="topbar">
+      <div class="show-title">Jaka to <span>melodia?</span></div>
+      <div class="round-indicator">RUNDA 3 – LICYTACJA</div>
+    </div>
+    <div class="main-area" style="flex-direction:column;gap:20px">
+      <div id="round3CategoryName" style="font-size:2.5rem;font-weight:900;color:#f7c948;text-align:center"></div>
+      <div id="round3Status" style="font-size:1.5rem;color:#aaa;text-align:center">Licytuj ile sekund potrzebujesz!</div>
+      <div id="round3BidDisplay" style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center"></div>
+      <div class="scoreboard-side" id="scoreboardSide3" style="flex-direction:row;flex-wrap:wrap;gap:8px;justify-content:center"></div>
+    </div>
+  </div>
+
+  <!-- FINAL -->
+  <div id="viewFinal" style="display:none;flex-direction:column;height:100vh">
+    <div class="topbar">
+      <div class="show-title">Jaka to <span>melodia?</span></div>
+      <div class="round-indicator">FINAŁ</div>
+    </div>
+    <div class="final-display">
+      <div id="finalPlayerDisplay" class="final-player-name"></div>
+      <div class="final-timer-big" id="finalTimerDisplay">60</div>
+      <div class="final-correct-count" id="finalCorrectDisplay">Zaliczone: 0</div>
+      <div id="scoreboardSideFinal" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:700px"></div>
+    </div>
+  </div>
+
+  <!-- GAMEOVER -->
+  <div id="viewGameover" style="display:none;flex-direction:column;height:100vh">
+    <div class="topbar">
+      <div class="show-title">Jaka to <span>melodia?</span></div>
+      <div class="round-indicator" style="color:white">KONIEC GRY</div>
+    </div>
+    <div class="gameover-screen">
+      <div class="gameover-title">Wyniki końcowe</div>
+      <div class="ranking-list" id="rankingList"></div>
+    </div>
+  </div>
+
+  <!-- BUZZ OVERLAY -->
+  <div class="buzz-overlay" id="buzzOverlay">
+    <div class="buzz-box">
+      <div class="buzz-label">Odpowiada</div>
+      <div class="buzz-player" id="buzzOverlayName"></div>
+    </div>
+  </div>
+
+  <!-- BID BOTTOM BAR -->
+  <div class="bid-display" id="bidDisplay"></div>
+
+  <!-- HIDDEN AUDIO PLAYER -->
+  <audio id="gameAudio" preload="auto"></audio>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+socket.emit('joinDisplay');
+
+document.getElementById('joinUrl').textContent = window.location.origin;
+
+// --- Audio control ---
+const audio = document.getElementById('gameAudio');
+let playSecondsTimer = null;
+
+socket.on('audioCmd', ({ cmd, file, seconds }) => {
+  clearTimeout(playSecondsTimer);
+  if (cmd === 'load' && file) {
+    audio.src = '/audio/' + file;
+    audio.load();
+  } else if (cmd === 'play') {
+    audio.play().catch(() => {});
+  } else if (cmd === 'pause') {
+    audio.pause();
+  } else if (cmd === 'reset') {
+    audio.pause();
+    audio.currentTime = 0;
+  } else if (cmd === 'loadAndPlay' && file) {
+    audio.src = '/audio/' + file;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  } else if (cmd === 'playSeconds' && seconds) {
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+    playSecondsTimer = setTimeout(() => audio.pause(), seconds * 1000);
+  }
+});
+
+let categories = [];
+socket.on('joinedAsDisplay', ({ categories: cats }) => { categories = cats; });
+
+socket.on('gameState', (state) => {
+  switchView(state.phase);
+  renderScoreboard(state.players);
+
+  document.getElementById('pointsValue').textContent = state.points;
+
+  if (['round1','round2'].includes(state.phase)) {
+    renderCategoryBoard(state, categories);
+    document.getElementById('roundIndicator').textContent = state.phase === 'round1' ? 'RUNDA 1' : 'RUNDA 2';
+    if (state.buzzedPlayer) {
+      document.getElementById('buzzOverlayName').textContent = state.buzzedPlayer.name;
+      document.getElementById('buzzOverlay').style.display = 'flex';
+    } else {
+      document.getElementById('buzzOverlay').style.display = 'none';
+    }
+  }
+
+  if (state.phase === 'round3') {
+    renderRound3(state);
+  }
+
+  if (state.phase === 'final') {
+    document.getElementById('finalTimerDisplay').textContent = state.final.timeLeft;
+    document.getElementById('finalTimerDisplay').className = 'final-timer-big' + (state.final.timeLeft <= 10 ? ' urgent' : '');
+    document.getElementById('finalCorrectDisplay').textContent = 'Zaliczone: ' + state.final.correctCount;
+    if (state.final.player) {
+      document.getElementById('finalPlayerDisplay').textContent = state.final.player.name + ' odpowiada';
+    }
+    renderScoreboardInline('scoreboardSideFinal', state.players);
+  }
+
+  if (state.phase === 'lobby') {
+    const names = state.players.map(p => p.name).join(' • ');
+    document.getElementById('lobbyPlayers').textContent = names ? 'Dołączyli: ' + names : '';
+  }
+
+  if (state.phase === 'gameover') {
+    renderRankings(state.players);
+  }
+});
+
+socket.on('pointsUpdate', pts => {
+  document.getElementById('pointsValue').textContent = pts;
+});
+
+socket.on('finalTimer', t => {
+  document.getElementById('finalTimerDisplay').textContent = t;
+  document.getElementById('finalTimerDisplay').className = 'final-timer-big' + (t <= 10 ? ' urgent' : '');
+});
+
+socket.on('bidPlaced', ({ playerId, playerName, seconds }) => {
+  updateBidDisplay();
+});
+
+socket.on('biddingStarted', ({ categoryName }) => {
+  document.getElementById('round3CategoryName').textContent = categoryName;
+  document.getElementById('round3Status').textContent = 'Licytuj ile sekund potrzebujesz!';
+  document.getElementById('bidDisplay').style.display = 'block';
+});
+
+socket.on('biddingClosed', ({ winner, seconds }) => {
+  if (winner) {
+    document.getElementById('round3Status').textContent =
+      winner.name + ' wygrywa! Słucha ' + seconds + ' sekund.';
+  }
+});
+
+let lastState = null;
+socket.on('gameState', s => { lastState = s; });
+
+function updateBidDisplay() {
+  if (!lastState) return;
+  const bids = lastState.round3.bids;
+  const players = lastState.players;
+  const bar = document.getElementById('bidDisplay');
+  const sorted = Object.entries(bids)
+    .map(([id, s]) => ({ name: players.find(p => p.id === id)?.name || id, s }))
+    .sort((a, b) => a.s - b.s);
+  bar.innerHTML = sorted.map(b => `
+    <span class="bid-row-display">${b.name} <span class="bid-secs">${b.s}s</span></span>
+  `).join('');
+}
+
+function renderRound3(state) {
+  const bids = state.round3.bids;
+  const players = state.players;
+  const container = document.getElementById('round3BidDisplay');
+  const sorted = Object.entries(bids)
+    .map(([id, s]) => ({ name: players.find(p => p.id === id)?.name || id, s }))
+    .sort((a, b) => a.s - b.s);
+  container.innerHTML = sorted.map((b, i) => `
+    <div style="background:${i===0?'#1a3a00':'rgba(22,33,62,0.8)'};border:2px solid ${i===0?'#27ae60':'#2d4a8a'};border-radius:12px;padding:16px 24px;text-align:center;min-width:140px">
+      <div style="font-size:1.1rem;font-weight:700">${b.name}</div>
+      <div style="font-size:2.5rem;font-weight:900;color:${i===0?'#27ae60':'#f7c948'}">${b.s}s</div>
+    </div>
+  `).join('') || '<div style="color:#666;font-size:1.2rem">Czekamy na oferty...</div>';
+  renderScoreboardInline('scoreboardSide3', players);
+}
+
+function renderCategoryBoard(state, categories) {
+  const board = document.getElementById('categoryBoard');
+  board.innerHTML = categories.map(c => `
+    <div class="cat-tile ${state.currentCategory === c.id ? 'selected' : ''}">
+      ${c.name}
+    </div>
+  `).join('');
+}
+
+function renderScoreboard(players) {
+  renderScoreboardInline('scoreboardSide', players);
+}
+
+function renderScoreboardInline(id, players) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = players.map((p, i) => `
+    <div class="score-tile ${i===0?'top1':''}">
+      <span>${p.name}</span>
+      <span class="score-pts">${p.score}</span>
+    </div>
+  `).join('');
+}
+
+function renderRankings(players) {
+  document.getElementById('rankingList').innerHTML = players.map((p, i) => `
+    <div class="rank-row">
+      <span class="rank-pos">${['🥇','🥈','🥉'][i] || (i+1)+'.'}</span>
+      <span class="rank-name">${p.name}</span>
+      <span class="rank-score">${p.score} pkt</span>
+    </div>
+  `).join('');
+}
+
+function switchView(phase) {
+  document.getElementById('viewLobby').style.display = 'none';
+  document.getElementById('viewGame').style.display = 'none';
+  document.getElementById('viewRound3').style.display = 'none';
+  document.getElementById('viewFinal').style.display = 'none';
+  document.getElementById('viewGameover').style.display = 'none';
+  document.getElementById('bidDisplay').style.display = 'none';
+
+  if (phase === 'lobby') document.getElementById('viewLobby').style.display = 'flex';
+  else if (phase === 'round1' || phase === 'round2') document.getElementById('viewGame').style.display = 'flex';
+  else if (phase === 'round3') { document.getElementById('viewRound3').style.display = 'flex'; document.getElementById('bidDisplay').style.display = 'block'; }
+  else if (phase === 'final') document.getElementById('viewFinal').style.display = 'flex';
+  else if (phase === 'gameover') document.getElementById('viewGameover').style.display = 'flex';
+}
+</script>
+</body>
+</html>

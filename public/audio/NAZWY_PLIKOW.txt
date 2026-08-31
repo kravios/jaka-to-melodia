@@ -1,0 +1,49 @@
+Umieść pliki MP3 w tym folderze używając poniższych nazw.
+Serwer automatycznie przypisze plik do odpowiedniej piosenki.
+
+=== POP ===
+pop_1.mp3  →  Bohemian Rhapsody – Queen
+pop_2.mp3  →  Shape of You – Ed Sheeran
+pop_3.mp3  →  Rolling in the Deep – Adele
+pop_4.mp3  →  Billie Jean – Michael Jackson
+pop_5.mp3  →  Smells Like Teen Spirit – Nirvana
+
+=== DISCO ===
+disco_1.mp3  →  Stayin' Alive – Bee Gees
+disco_2.mp3  →  YMCA – Village People
+disco_3.mp3  →  Dancing Queen – ABBA
+disco_4.mp3  →  Night Fever – Bee Gees
+disco_5.mp3  →  I Will Survive – Gloria Gaynor
+
+=== ROCK ===
+rock_1.mp3  →  Sweet Child O' Mine – Guns N' Roses
+rock_2.mp3  →  Stairway to Heaven – Led Zeppelin
+rock_3.mp3  →  Hotel California – Eagles
+rock_4.mp3  →  Back in Black – AC/DC
+rock_5.mp3  →  Welcome to the Jungle – Guns N' Roses
+
+=== POLSKA ===
+polska_1.mp3  →  Autobiografia – Lady Pank
+polska_2.mp3  →  Chłopcy – Golec uOrkiestra
+polska_3.mp3  →  Jest taka jedna chwila – Budka Suflera
+polska_4.mp3  →  Takie Tango – Ryszard Rynkowski
+polska_5.mp3  →  Kolorowe jarmarki – Czerwone Gitary
+
+=== Z FILMÓW ===
+filmy_1.mp3  →  My Heart Will Go On – Celine Dion
+filmy_2.mp3  →  Eye of the Tiger – Survivor
+filmy_3.mp3  →  Let It Go – Idina Menzel
+filmy_4.mp3  →  A Whole New World – Aladdin
+filmy_5.mp3  →  Circle of Life – Elton John
+
+=== LATA 90. ===
+lata90_1.mp3  →  Macarena – Los Del Rio
+lata90_2.mp3  →  Barbie Girl – Aqua
+lata90_3.mp3  →  Blue – Eiffel 65
+lata90_4.mp3  →  Volare – Gipsy Kings
+lata90_5.mp3  →  Wannabe – Spice Girls
+
+=== UWAGI ===
+- Nie musisz dodawać WSZYSTKICH plików naraz — gra działa też bez nich.
+- Panel hosta (host.html) pokazuje zielony/czerwony wskaźnik przy każdej piosence.
+- Możesz dodać nowe piosenki edytując plik data/songs.json.

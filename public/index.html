@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Jaka to melodia? - Dołącz</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #1a1a2e;
+    color: white;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .logo { font-size: 2rem; font-weight: 900; text-align: center; margin-bottom: 8px; }
+  .logo span { color: #f7c948; }
+  .subtitle { color: #aaa; text-align: center; margin-bottom: 40px; font-size: 0.9rem; }
+  input {
+    width: 100%; max-width: 320px;
+    padding: 16px 20px;
+    font-size: 1.2rem;
+    border: 2px solid #f7c948;
+    border-radius: 12px;
+    background: #16213e;
+    color: white;
+    outline: none;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  input::placeholder { color: #666; }
+  button {
+    width: 100%; max-width: 320px;
+    padding: 18px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    background: #f7c948;
+    color: #1a1a2e;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  button:active { transform: scale(0.97); }
+  #msg { margin-top: 20px; color: #f7c948; text-align: center; font-size: 0.95rem; }
+</style>
+</head>
+<body>
+<div class="logo">Jaka to <span>melodia?</span></div>
+<div class="subtitle">Wpisz swoje imię i dołącz do gry</div>
+<input type="text" id="nameInput" placeholder="Twoje imię" maxlength="20" autocomplete="off">
+<button onclick="joinGame()">Dołącz do gry</button>
+<div id="msg"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+  document.getElementById('nameInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') joinGame();
+  });
+  function joinGame() {
+    const name = document.getElementById('nameInput').value.trim();
+    if (!name) { document.getElementById('msg').textContent = 'Wpisz swoje imię!'; return; }
+    socket.emit('joinPlayer', name);
+  }
+  socket.on('joinedAsPlayer', ({ name }) => {
+    sessionStorage.setItem('playerName', name);
+    window.location.href = '/player.html';
+  });
+  socket.on('error', msg => { document.getElementById('msg').textContent = msg; });
+</script>
+</body>
+</html>

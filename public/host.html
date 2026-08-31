@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jaka to melodia? – Host</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #0f0f23; color: white; min-height: 100vh; }
+
+.topbar {
+  background: #16213e; padding: 12px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 2px solid #f7c948; gap: 12px;
+}
+.logo { font-size: 1.4rem; font-weight: 900; }
+.logo span { color: #f7c948; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.phase-badge {
+  background: #f7c948; color: #0f0f23;
+  padding: 4px 14px; border-radius: 20px; font-weight: 700; font-size: 0.9rem;
+}
+
+.layout { display: grid; grid-template-columns: 1fr 320px; gap: 14px; padding: 14px; min-height: calc(100vh - 60px); }
+.main-panel { display: flex; flex-direction: column; gap: 10px; }
+.side-panel { display: flex; flex-direction: column; gap: 10px; }
+
+.card { background: #16213e; border-radius: 12px; padding: 14px; }
+.card h3 { font-size: 0.9rem; color: #f7c948; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.round-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  padding: 10px 18px; border-radius: 10px; border: none;
+  font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-yellow { background: #f7c948; color: #0f0f23; }
+.btn-green  { background: #27ae60; color: white; }
+.btn-red    { background: #c0392b; color: white; }
+.btn-blue   { background: #2980b9; color: white; }
+.btn-gray   { background: #555; color: white; }
+.btn-outline { background: transparent; border: 2px solid #f7c948; color: #f7c948; }
+.btn-sm  { padding: 6px 12px; font-size: 0.82rem; }
+.btn-lg  { padding: 14px 28px; font-size: 1.1rem; }
+
+.categories-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cat-btn {
+  padding: 16px 10px; border-radius: 10px; border: 2px solid #2d4a8a;
+  background: #0a0a1a; color: white; font-size: 0.9rem; font-weight: 700;
+  cursor: pointer; text-align: center; transition: border-color 0.2s, background 0.2s;
+}
+.cat-btn:hover:not(:disabled) { border-color: #f7c948; background: #1a1a3e; }
+.cat-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.cat-btn .remaining { font-size: 0.7rem; color: #888; font-weight: 400; margin-top: 3px; }
+
+.song-box {
+  background: #0a0a1a; border-radius: 10px; padding: 14px; border-left: 4px solid #f7c948;
+}
+.song-title  { font-size: 1.4rem; font-weight: 900; margin-bottom: 3px; }
+.song-artist { color: #aaa; font-size: 0.95rem; margin-bottom: 8px; }
+.hint-label  { font-size: 0.72rem; color: #27ae60; font-weight: 700; margin-bottom: 3px; }
+.hint-box {
+  background: #1a3a1a; border: 1px solid #27ae60;
+  border-radius: 8px; padding: 10px; font-size: 0.9rem; color: #7dcea0;
+}
+
+.audio-status { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; font-family: monospace; }
+.audio-status.ok  { background: #0d2b0d; color: #7dcea0; border: 1px solid #27ae60; }
+.audio-status.missing { background: #2b0d0d; color: #e87070; border: 1px solid #c0392b; }
+.audio-status .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.audio-status.ok .dot { background: #27ae60; }
+.audio-status.missing .dot { background: #c0392b; }
+
+.points-big { font-size: 3.5rem; font-weight: 900; color: #f7c948; text-align: center; padding: 8px 0; }
+
+.buzzed-label { font-size: 0.78rem; color: #e67e22; margin-bottom: 4px; text-transform: uppercase; }
+.buzzed-name  { font-size: 1.5rem; font-weight: 900; color: #f7c948; }
+.answer-btns  { display: flex; gap: 8px; margin-top: 10px; }
+.answer-btns button { flex: 1; padding: 14px; font-size: 1rem; font-weight: 700; }
+
+.bid-table .bid-row {
+  display: flex; justify-content: space-between; padding: 5px 10px;
+  border-radius: 6px; margin-bottom: 3px; background: #0a0a1a;
+}
+.bid-row.winner { background: #1a3a00; border: 1px solid #27ae60; }
+
+.final-timer { font-size: 2.8rem; font-weight: 900; color: #f7c948; text-align: center; }
+.final-count  { font-size: 1.3rem; text-align: center; color: #27ae60; margin-top: 4px; }
+
+.section { display: none; }
+.section.active { display: block; }
+
+.separator { border: none; border-top: 1px solid #2d4a8a; margin: 10px 0; }
+
+.status-bar {
+  background: #0a0a1a; padding: 7px 14px; border-radius: 8px;
+  font-size: 0.82rem; color: #aaa; min-height: 30px;
+}
+.status-bar.alert { color: #f7c948; background: #2d2000; }
+
+select {
+  background: #0a0a1a; border: 1px solid #2d4a8a; color: white;
+  padding: 7px; border-radius: 8px; font-size: 0.9rem;
+}
+
+.players-list { max-height: 260px; overflow-y: auto; }
+.player-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 7px 10px; border-radius: 8px; margin-bottom: 3px; background: #0a0a1a;
+}
+.player-score { font-weight: 700; color: #f7c948; }
+
+/* ── Management panel ──────────────────────────────────────────────── */
+.manage-toggle-btn { margin-top: 10px; width: 100%; }
+#managePanel { margin-top: 12px; }
+
+.manage-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.manage-tab {
+  padding: 7px 14px; border-radius: 8px; border: 2px solid #2d4a8a;
+  background: #0a0a1a; color: white; cursor: pointer; font-weight: 700; font-size: 0.82rem;
+  transition: border-color 0.15s;
+}
+.manage-tab:hover { border-color: #f7c948; }
+.manage-tab.active { border-color: #f7c948; background: #2d3b6e; }
+
+.manage-song-header {
+  display: grid; grid-template-columns: 1fr 1fr 1.4fr 130px 32px;
+  gap: 6px; padding: 2px 8px; font-size: 0.72rem; color: #666;
+  text-transform: uppercase; margin-bottom: 4px;
+}
+.manage-song-row {
+  display: grid; grid-template-columns: 1fr 1fr 1.4fr 130px 32px;
+  gap: 6px; align-items: center; background: #0a0a1a;
+  padding: 7px 8px; border-radius: 8px; margin-bottom: 5px;
+}
+.edit-input {
+  background: #16213e; border: 1px solid #2d4a8a; color: white;
+  padding: 5px 8px; border-radius: 6px; font-size: 0.82rem; width: 100%;
+}
+.edit-input:focus { outline: none; border-color: #f7c948; }
+.audio-manage-cell { display: flex; align-items: center; gap: 5px; overflow: hidden; }
+.ok-dot     { width: 8px; height: 8px; border-radius: 50%; background: #27ae60; flex-shrink: 0; }
+.missing-dot { width: 8px; height: 8px; border-radius: 50%; background: #c0392b; flex-shrink: 0; }
+.audio-fname { font-size: 0.72rem; color: #888; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60px; }
+.upload-label { cursor: pointer; display: inline-flex; align-items: center; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">Jaka to <span>melodia?</span> – HOST</div>
+  <div class="topbar-right">
+    <button class="btn btn-gray btn-sm" id="btnGoLobby" style="display:none" onclick="goToLobby()">← Menu</button>
+    <div class="phase-badge" id="phaseBadge">LOBBY</div>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="main-panel">
+
+    <!-- LOBBY -->
+    <div class="card section active" id="sectionLobby">
+      <h3>Zarządzanie grą</h3>
+      <div class="round-btns">
+        <button class="btn btn-yellow btn-lg" onclick="startRound(1)">▶ Runda 1</button>
+        <button class="btn btn-blue btn-lg" onclick="startRound(2)">▶ Runda 2</button>
+        <button class="btn btn-blue btn-lg" onclick="startRound3()">▶ Runda 3</button>
+        <button class="btn btn-gray btn-sm" onclick="resetGame()">Reset punktów</button>
+      </div>
+
+      <hr class="separator" style="margin:14px 0">
+
+      <!-- Management panel toggle -->
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:0.85rem;color:#aaa">Kategorie i pliki MP3</span>
+        <button class="btn btn-outline btn-sm" onclick="toggleManage()" id="btnToggleManage">⚙ Zarządzaj</button>
+      </div>
+
+      <div id="managePanel" style="display:none;margin-top:12px">
+        <div id="manageCatTabs" class="manage-tabs"></div>
+        <div id="manageSongsList"></div>
+        <div class="round-btns" style="margin-top:10px;align-items:center">
+          <button class="btn btn-yellow btn-sm" onclick="saveAllChanges()">💾 Zapisz</button>
+          <button class="btn btn-blue btn-sm" onclick="addCategory()">+ Dodaj kategorię</button>
+          <span id="saveStatus" style="font-size:0.82rem;color:#aaa;margin-left:4px"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROUND 1/2 -->
+    <div class="card section" id="sectionRound">
+      <h3 id="roundTitle">Runda 1 – Wybierz kategorię</h3>
+      <div class="categories-grid" id="categoriesGrid"></div>
+    </div>
+
+    <!-- SONG IN PLAY -->
+    <div class="card section" id="sectionSong">
+      <h3>
+        Aktualna piosenka
+        <button class="btn btn-gray btn-sm" onclick="cancelSong()">← Zmień kategorię</button>
+      </h3>
+      <div class="song-box">
+        <div class="song-title" id="songTitle">—</div>
+        <div class="song-artist" id="songArtist">—</div>
+        <div class="hint-label">PODPOWIEDŹ DLA PROWADZĄCEGO</div>
+        <div class="hint-box" id="songHint">—</div>
+        <div class="audio-status missing" id="audioStatus">
+          <div class="dot"></div><span id="audioStatusText">Brak pliku audio</span>
+        </div>
+      </div>
+      <hr class="separator">
+      <div class="round-btns">
+        <button class="btn btn-green" onclick="startMusic()">▶ START muzyki</button>
+        <button class="btn btn-gray" onclick="stopMusic()">■ STOP muzyki</button>
+      </div>
+    </div>
+
+    <!-- BUZZED PLAYER -->
+    <div class="card section" id="sectionBuzzed">
+      <div class="buzzed-label">Nacisnął(a) buzzer:</div>
+      <div class="buzzed-name" id="buzzedName">—</div>
+      <div class="answer-btns">
+        <button class="btn btn-green" onclick="correctAnswer()">✓ DOBRZE</button>
+        <button class="btn btn-red" onclick="wrongAnswer()">✗ ŹLE</button>
+      </div>
+    </div>
+
+    <!-- ROUND 3 -->
+    <div class="card section" id="sectionRound3">
+      <h3>Runda 3 – Licytacja</h3>
+      <div class="categories-grid" id="categoriesGrid3"></div>
+    </div>
+
+    <div class="card section" id="sectionBidding">
+      <h3>
+        Aktywna licytacja
+        <button class="btn btn-gray btn-sm" onclick="cancelSong()">← Zmień kategorię</button>
+      </h3>
+      <div class="song-box">
+        <div class="song-title" id="songTitle3">—</div>
+        <div class="song-artist" id="songArtist3">—</div>
+        <div class="hint-label">PODPOWIEDŹ</div>
+        <div class="hint-box" id="songHint3">—</div>
+        <div class="audio-status missing" id="audioStatus3">
+          <div class="dot"></div><span id="audioStatusText3">Brak pliku audio</span>
+        </div>
+      </div>
+      <hr class="separator">
+      <div class="bid-table" id="bidTable"></div>
+      <hr class="separator">
+      <div class="round-btns">
+        <button class="btn btn-yellow" onclick="closeBidding()">Zamknij licytację</button>
+      </div>
+      <div id="biddingWinner" style="margin-top:12px;display:none">
+        <div class="buzzed-label">Wygrywa licytację:</div>
+        <div class="buzzed-name" id="biddingWinnerName">—</div>
+        <div style="color:#aaa;margin-top:4px;font-size:0.88rem" id="biddingWinnerSecs"></div>
+        <div class="round-btns" style="margin-top:10px">
+          <button class="btn btn-blue btn-lg" onclick="playAudioSeconds()">▶ Graj <span id="playSecsLabel">?</span>s</button>
+        </div>
+        <div class="answer-btns">
+          <button class="btn btn-green" onclick="round3Correct()">✓ DOBRZE (+200 pkt)</button>
+          <button class="btn btn-red" onclick="round3Wrong()">✗ ŹLE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FINAL -->
+    <div class="card section" id="sectionFinal">
+      <h3>Finał</h3>
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+        <div>
+          <label style="display:block;margin-bottom:5px;color:#aaa;font-size:0.82rem">Finalista:</label>
+          <select id="finalPlayerSelect"></select>
+        </div>
+        <div>
+          <label style="display:block;margin-bottom:5px;color:#aaa;font-size:0.82rem">Kategoria:</label>
+          <select id="finalCategorySelect"></select>
+        </div>
+        <button class="btn btn-yellow btn-lg" onclick="startFinal()">Start Finału!</button>
+      </div>
+    </div>
+
+    <div class="card section" id="sectionFinalActive">
+      <div class="final-timer" id="finalTimer">60</div>
+      <div class="final-count" id="finalCount">Zaliczone: 0</div>
+      <hr class="separator" style="margin:10px 0">
+      <div class="song-box">
+        <div class="song-title" id="finalSongTitle">—</div>
+        <div class="song-artist" id="finalSongArtist">—</div>
+        <div class="hint-label">PODPOWIEDŹ</div>
+        <div class="hint-box" id="finalSongHint">—</div>
+      </div>
+      <div class="round-btns" style="margin-top:10px">
+        <button class="btn btn-green btn-lg" onclick="finalCorrect()">✓ Zaliczone (+100 pkt)</button>
+        <button class="btn btn-gray btn-lg" onclick="finalSkip()">→ Pomiń</button>
+        <button class="btn btn-red btn-sm" onclick="endFinal()">■ Zakończ</button>
+      </div>
+    </div>
+
+    <!-- GAMEOVER -->
+    <div class="card section" id="sectionGameover">
+      <h3>Koniec gry!</h3>
+      <div id="finalRankings"></div>
+      <div class="round-btns" style="margin-top:14px">
+        <button class="btn btn-yellow" onclick="resetGame()">Nowa gra (reset punktów)</button>
+        <button class="btn btn-outline" onclick="goToLobby()">← Menu (zachowaj punkty)</button>
+      </div>
+    </div>
+
+    <div class="status-bar" id="statusBar">Oczekiwanie na graczy...</div>
+  </div>
+
+  <!-- SIDE -->
+  <div class="side-panel">
+    <div class="card">
+      <h3>Gracze (<span id="playerCount">0</span>)</h3>
+      <div class="players-list" id="playersList"></div>
+    </div>
+    <div class="card">
+      <h3>Punkty</h3>
+      <div class="points-big" id="pointsBig">100</div>
+    </div>
+    <div class="card" style="font-size:0.82rem;color:#666">
+      <h3>Linki</h3>
+      <div style="margin-bottom:6px">Gracze: <strong id="playerUrl"></strong></div>
+      <div>Ekran TV: <strong id="displayUrl"></strong></div>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+let hostState = {};
+let gameState = {};
+let categories = [];
+let audioFiles = new Set();
+let currentBidSeconds = 7;
+
+// Management state
+let localSongs = null;
+let selectedCatId = null;
+
+document.getElementById('playerUrl').textContent = window.location.origin;
+document.getElementById('displayUrl').textContent = window.location.origin + '/display.html';
+
+// Refresh audio file list
+async function refreshAudioFiles() {
+  const files = await fetch('/api/audio-files').then(r => r.json()).catch(() => []);
+  audioFiles = new Set(files);
+}
+refreshAudioFiles();
+
+// Re-emit joinHost on every (re)connect so new socket.id is always registered
+socket.on('connect', () => socket.emit('joinHost'));
+
+socket.on('joinedAsHost', ({ categories: cats }) => {
+  categories = cats;
+  buildCategorySelectors();
+});
+
+socket.on('hostState', (hs) => {
+  hostState = hs;
+  updateSongDisplay(hs.currentSong);
+  updateCategories(hs.categories);
+  if (hs.phase === 'round3') updateBidTable(hs.round3bids);
+});
+
+socket.on('gameState', (state) => {
+  gameState = state;
+  updatePhase(state.phase);
+  updatePlayers(state.players);
+  updatePointsBig(state.points);
+
+  if (state.buzzedPlayer && ['round1','round2'].includes(state.phase)) {
+    document.getElementById('buzzedName').textContent = state.buzzedPlayer.name;
+    showSection('sectionBuzzed');
+  } else {
+    hideSection('sectionBuzzed');
+  }
+
+  if (state.round3.lowestBidder && !state.round3.active) {
+    const p = state.players.find(p => p.id === state.round3.lowestBidder);
+    document.getElementById('biddingWinnerName').textContent = p?.name || '?';
+    document.getElementById('biddingWinnerSecs').textContent = state.round3.lowestBid + ' sekund';
+    document.getElementById('playSecsLabel').textContent = state.round3.lowestBid;
+    currentBidSeconds = state.round3.lowestBid;
+    document.getElementById('biddingWinner').style.display = 'block';
+  }
+
+  if (state.phase === 'gameover') renderRankings(state.players);
+
+  if (state.phase === 'final') {
+    document.getElementById('finalCount').textContent = 'Zaliczone: ' + state.final.correctCount;
+    document.getElementById('finalTimer').textContent = state.final.timeLeft;
+  }
+});
+
+socket.on('pointsUpdate', pts => updatePointsBig(pts));
+socket.on('finalTimer', t => { document.getElementById('finalTimer').textContent = t; });
+socket.on('finalSongResult', ({ correctCount }) => {
+  document.getElementById('finalCount').textContent = 'Zaliczone: ' + correctCount;
+});
+socket.on('bidPlaced', ({ playerId, playerName, seconds }) => {
+  if (hostState.round3bids) hostState.round3bids[playerId] = seconds;
+  updateBidTable(hostState.round3bids);
+  setStatus(playerName + ' licytuje: ' + seconds + 's');
+});
+socket.on('playerJoined', ({ name }) => setStatus(name + ' dołączył(a)'));
+socket.on('playerLeft',  ({ name }) => setStatus(name + ' odłączył(a) się'));
+socket.on('playerBuzzed', ({ name }) => setStatus(name + ' nacisnął(a) buzzer!', true));
+
+// ── UI helpers ────────────────────────────────────────────────────────────────
+
+function updatePhase(phase) {
+  document.getElementById('phaseBadge').textContent = {
+    lobby: 'LOBBY', round1: 'RUNDA 1', round2: 'RUNDA 2',
+    round3: 'RUNDA 3', final: 'FINAŁ', gameover: 'KONIEC'
+  }[phase] || phase.toUpperCase();
+
+  document.getElementById('btnGoLobby').style.display = phase === 'lobby' ? 'none' : 'inline-block';
+
+  hideAllSections();
+  if (phase === 'lobby') {
+    showSection('sectionLobby');
+  } else if (phase === 'round1' || phase === 'round2') {
+    showSection('sectionRound');
+    document.getElementById('roundTitle').textContent = phase === 'round1'
+      ? 'Runda 1 – Wybierz kategorię (100→200 pkt)'
+      : 'Runda 2 – Wybierz kategorię (200→100 pkt)';
+    if (hostState.currentSong) showSection('sectionSong');
+  } else if (phase === 'round3') {
+    showSection('sectionRound3');
+    if (hostState.currentSong) showSection('sectionBidding');
+  } else if (phase === 'final') {
+    showSection('sectionFinalActive');
+    if (hostState.currentSong) {
+      document.getElementById('finalSongTitle').textContent = hostState.currentSong.title;
+      document.getElementById('finalSongArtist').textContent = hostState.currentSong.artist;
+      document.getElementById('finalSongHint').textContent = hostState.currentSong.hint || '—';
+    }
+  } else if (phase === 'gameover') {
+    showSection('sectionGameover');
+  }
+  showSection('sectionFinal', phase === 'lobby' || phase === 'gameover');
+}
+
+function hideAllSections() {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+}
+function showSection(id, show = true) {
+  document.getElementById(id)?.classList[show ? 'add' : 'remove']('active');
+}
+function hideSection(id) { document.getElementById(id)?.classList.remove('active'); }
+
+function updateSongDisplay(song) {
+  if (!song) return;
+  document.getElementById('songTitle').textContent = song.title;
+  document.getElementById('songArtist').textContent = song.artist;
+  document.getElementById('songHint').textContent = song.hint || '—';
+  document.getElementById('songTitle3').textContent = song.title;
+  document.getElementById('songArtist3').textContent = song.artist;
+  document.getElementById('songHint3').textContent = song.hint || '—';
+  document.getElementById('finalSongTitle').textContent = song.title;
+  document.getElementById('finalSongArtist').textContent = song.artist;
+  document.getElementById('finalSongHint').textContent = song.hint || '—';
+  // Audio status indicators
+  ['audioStatus', 'audioStatus3'].forEach(id => {
+    const el = document.getElementById(id);
+    const tx = document.getElementById(id + 'Text');
+    if (!el || !tx) return;
+    if (song.audioFile && audioFiles.has(song.audioFile)) {
+      el.className = 'audio-status ok';
+      tx.textContent = song.audioFile;
+    } else {
+      el.className = 'audio-status missing';
+      tx.textContent = song.audioFile ? 'Brak: /audio/' + song.audioFile : 'Brak pliku audio';
+    }
+  });
+}
+
+function updateCategories(cats) {
+  if (!cats) return;
+  ['categoriesGrid', 'categoriesGrid3'].forEach(gridId => {
+    const grid = document.getElementById(gridId);
+    if (!grid) return;
+    const fn = gridId === 'categoriesGrid' ? 'selectCategory' : 'startBidding';
+    grid.innerHTML = cats.map(c => `
+      <button class="cat-btn" onclick="${fn}('${c.id}')" ${c.remaining === 0 ? 'disabled' : ''}>
+        ${esc(c.name)}
+        <div class="remaining">${c.remaining} piosenek</div>
+      </button>
+    `).join('');
+  });
+}
+
+function buildCategorySelectors() {
+  document.getElementById('finalCategorySelect').innerHTML =
+    categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+}
+
+function updatePlayers(players) {
+  document.getElementById('playerCount').textContent = players.length;
+  document.getElementById('playersList').innerHTML = players.map((p, i) => `
+    <div class="player-row">
+      <span>${i + 1}. ${esc(p.name)}</span>
+      <span class="player-score">${p.score} pkt</span>
+    </div>
+  `).join('');
+  const sel = document.getElementById('finalPlayerSelect');
+  const cur = sel.value;
+  sel.innerHTML = players.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  if (cur) sel.value = cur;
+}
+
+function updatePointsBig(pts) { document.getElementById('pointsBig').textContent = pts; }
+
+function updateBidTable(bids) {
+  if (!bids) return;
+  const players = gameState.players || [];
+  const rows = Object.entries(bids)
+    .map(([id, s]) => ({ name: players.find(p => p.id === id)?.name || id, s }))
+    .sort((a, b) => a.s - b.s);
+  document.getElementById('bidTable').innerHTML = rows.map((r, i) => `
+    <div class="bid-row ${i === 0 ? 'winner' : ''}">
+      <span>${esc(r.name)}</span><span>${r.s}s</span>
+    </div>
+  `).join('') || '<div style="color:#666;font-size:0.85rem">Brak ofert</div>';
+}
+
+function renderRankings(players) {
+  document.getElementById('finalRankings').innerHTML = players.map((p, i) => `
+    <div class="player-row">
+      <span>${['🥇','🥈','🥉'][i] || (i+1)+'.'} ${esc(p.name)}</span>
+      <span class="player-score">${p.score} pkt</span>
+    </div>
+  `).join('');
+}
+
+function setStatus(msg, alert = false) {
+  const el = document.getElementById('statusBar');
+  el.textContent = msg;
+  el.className = 'status-bar' + (alert ? ' alert' : '');
+}
+
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Host actions ──────────────────────────────────────────────────────────────
+
+function startRound(n) { socket.emit('startRound', n); }
+function startRound3()  { socket.emit('startRound3'); }
+function resetGame()    { if (confirm('Zresetować punkty wszystkich graczy?')) socket.emit('resetGame'); }
+function goToLobby()    { if (confirm('Wrócić do menu? Punkty graczy zostaną zachowane.')) socket.emit('goToLobby'); }
+
+function selectCategory(id) {
+  socket.emit('selectCategory', { categoryId: id });
+  showSection('sectionSong');
+}
+function cancelSong() {
+  socket.emit('cancelSong');
+  hostState.currentSong = null;
+  hideSection('sectionSong');
+  hideSection('sectionBidding');
+  document.getElementById('biddingWinner').style.display = 'none';
+}
+function startMusic()     { socket.emit('startMusic'); setStatus('Muzyka gra...'); }
+function stopMusic()      { socket.emit('stopMusic');  setStatus('Muzyka zatrzymana'); }
+function correctAnswer()  { socket.emit('correctAnswer'); }
+function wrongAnswer()    { socket.emit('wrongAnswer'); }
+
+function startBidding(id) {
+  socket.emit('startBidding', { categoryId: id });
+  document.getElementById('biddingWinner').style.display = 'none';
+  showSection('sectionBidding');
+}
+function closeBidding()   { socket.emit('closeBidding'); }
+function playAudioSeconds() { socket.emit('playAudioSeconds', currentBidSeconds); setStatus('Gra ' + currentBidSeconds + 's na ekranie...'); }
+function round3Correct()  { socket.emit('round3CorrectAnswer'); document.getElementById('biddingWinner').style.display = 'none'; }
+function round3Wrong()    { socket.emit('round3WrongAnswer'); }
+
+function startFinal() {
+  const playerId  = document.getElementById('finalPlayerSelect').value;
+  const categoryId = document.getElementById('finalCategorySelect').value;
+  if (!playerId) { alert('Wybierz gracza!'); return; }
+  socket.emit('startFinal', { playerId, categoryId });
+}
+function finalCorrect() { socket.emit('finalCorrect'); }
+function finalSkip()    { socket.emit('finalSkip'); }
+function endFinal()     { socket.emit('endFinal'); }
+
+// ── Management panel ──────────────────────────────────────────────────────────
+
+function toggleManage() {
+  const panel = document.getElementById('managePanel');
+  const btn   = document.getElementById('btnToggleManage');
+  if (panel.style.display === 'none') {
+    panel.style.display = 'block';
+    btn.textContent = '✕ Zamknij';
+    loadSongsForManage();
+  } else {
+    panel.style.display = 'none';
+    btn.textContent = '⚙ Zarządzaj';
+  }
+}
+
+async function loadSongsForManage() {
+  await refreshAudioFiles();
+  const res = await fetch('/api/songs');
+  localSongs = await res.json();
+  // Deep clone to avoid mutating shared ref
+  localSongs = JSON.parse(JSON.stringify(localSongs));
+  selectedCatId = localSongs.categories[0]?.id || null;
+  renderManageTabs();
+  if (selectedCatId) renderManageSongs(selectedCatId);
+}
+
+function renderManageTabs() {
+  document.getElementById('manageCatTabs').innerHTML =
+    localSongs.categories.map(c => `
+      <button class="manage-tab ${c.id === selectedCatId ? 'active' : ''}"
+              onclick="renderManageSongs('${c.id}')">
+        ${esc(c.name)}
+      </button>
+    `).join('');
+}
+
+function renderManageSongs(catId) {
+  selectedCatId = catId;
+  renderManageTabs();
+  const cat = localSongs.categories.find(c => c.id === catId);
+  if (!cat) return;
+
+  document.getElementById('manageSongsList').innerHTML = `
+    <div class="manage-song-header">
+      <span>Tytuł</span><span>Wykonawca</span><span>Podpowiedź</span><span>Plik MP3</span><span></span>
+    </div>
+    ${cat.songs.map((s, i) => renderSongRow(catId, s, i)).join('')}
+    <div class="round-btns" style="margin-top:8px">
+      <button class="btn btn-outline btn-sm" onclick="addSong('${catId}')">+ Dodaj piosenkę</button>
+      <button class="btn btn-red btn-sm" onclick="deleteCategory('${catId}')">🗑 Usuń kategorię</button>
+    </div>
+  `;
+}
+
+function renderSongRow(catId, song, idx) {
+  const hasFile = song.audioFile && audioFiles.has(song.audioFile);
+  return `
+    <div class="manage-song-row">
+      <input class="edit-input" value="${esc(song.title)}" placeholder="Tytuł"
+             oninput="updateField('${catId}',${idx},'title',this.value)">
+      <input class="edit-input" value="${esc(song.artist||'')}" placeholder="Wykonawca"
+             oninput="updateField('${catId}',${idx},'artist',this.value)">
+      <input class="edit-input" value="${esc(song.hint||'')}" placeholder="Podpowiedź"
+             oninput="updateField('${catId}',${idx},'hint',this.value)">
+      <div class="audio-manage-cell">
+        <div class="${hasFile ? 'ok-dot' : 'missing-dot'}"></div>
+        <span class="audio-fname" title="${esc(song.audioFile||'')}">${esc(song.audioFile||'—')}</span>
+        <label class="btn btn-blue btn-sm upload-label" title="Wgraj plik MP3">
+          📤
+          <input type="file" accept=".mp3" style="display:none"
+                 onchange="uploadAudio(this,'${catId}',${idx})">
+        </label>
+      </div>
+      <button class="btn btn-red btn-sm" onclick="deleteSong('${catId}',${idx})" title="Usuń">✕</button>
+    </div>
+  `;
+}
+
+function updateField(catId, idx, field, value) {
+  const cat = localSongs.categories.find(c => c.id === catId);
+  if (cat?.songs[idx]) cat.songs[idx][field] = value;
+}
+
+function addSong(catId) {
+  const cat = localSongs.categories.find(c => c.id === catId);
+  if (!cat) return;
+  cat.songs.push({
+    title: 'Nowa piosenka', artist: '', hint: '',
+    audioFile: `${catId}_${cat.songs.length + 1}.mp3`
+  });
+  renderManageSongs(catId);
+}
+
+function deleteSong(catId, idx) {
+  const cat = localSongs.categories.find(c => c.id === catId);
+  if (!cat) return;
+  cat.songs.splice(idx, 1);
+  cat.songs.forEach((s, i) => { s.audioFile = `${catId}_${i + 1}.mp3`; });
+  renderManageSongs(catId);
+}
+
+function addCategory() {
+  const name = prompt('Nazwa nowej kategorii:');
+  if (!name) return;
+  const id = name.toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '') || 'cat_' + Date.now();
+  localSongs.categories.push({ id, name, songs: [] });
+  renderManageTabs();
+  renderManageSongs(id);
+}
+
+function deleteCategory(catId) {
+  if (!confirm('Usunąć całą kategorię wraz z piosenkami?')) return;
+  localSongs.categories = localSongs.categories.filter(c => c.id !== catId);
+  selectedCatId = localSongs.categories[0]?.id || null;
+  renderManageTabs();
+  document.getElementById('manageSongsList').innerHTML = selectedCatId
+    ? '' : '<div style="color:#666;padding:8px">Brak kategorii. Dodaj pierwszą.</div>';
+  if (selectedCatId) renderManageSongs(selectedCatId);
+}
+
+async function saveAllChanges() {
+  const statusEl = document.getElementById('saveStatus');
+  statusEl.textContent = 'Zapisywanie...';
+  statusEl.style.color = '#aaa';
+  try {
+    const res = await fetch('/api/songs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(localSongs)
+    });
+    const data = await res.json();
+    if (data.ok) {
+      statusEl.textContent = '✓ Zapisano!';
+      statusEl.style.color = '#27ae60';
+      // Reload audio files and re-render
+      await refreshAudioFiles();
+      if (selectedCatId) renderManageSongs(selectedCatId);
+    } else {
+      throw new Error(data.error || 'Błąd serwera');
+    }
+  } catch (e) {
+    statusEl.textContent = '✗ ' + e.message;
+    statusEl.style.color = '#c0392b';
+  }
+  setTimeout(() => { statusEl.textContent = ''; statusEl.style.color = '#aaa'; }, 3000);
+}
+
+async function uploadAudio(input, catId, idx) {
+  const file = input.files[0];
+  if (!file) return;
+  const cat = localSongs.categories.find(c => c.id === catId);
+  if (!cat?.songs[idx]) return;
+  const audioFile = cat.songs[idx].audioFile || `${catId}_${idx + 1}.mp3`;
+  cat.songs[idx].audioFile = audioFile;
+
+  const formData = new FormData();
+  formData.append('audio', file);
+
+  setStatus('Wysyłanie ' + audioFile + '...');
+  try {
+    const res = await fetch(`/api/upload-audio/${encodeURIComponent(audioFile)}`, {
+      method: 'POST', body: formData
+    });
+    const data = await res.json();
+    if (data.ok) {
+      audioFiles.add(audioFile);
+      setStatus('✓ Wgrano: ' + audioFile);
+      renderManageSongs(catId);
+    } else {
+      setStatus('✗ Upload nieudany');
+    }
+  } catch (e) {
+    setStatus('✗ Błąd: ' + e.message);
+  }
+}
+</script>
+</body>
+</html>

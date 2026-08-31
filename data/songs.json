@@ -1,0 +1,70 @@
+{
+  "categories": [
+    {
+      "id": "pop",
+      "name": "Pop",
+      "songs": [
+        { "title": "Bohemian Rhapsody", "artist": "Queen", "hint": "Piosenka o Galileo i Bismillah", "audioFile": "pop_1.mp3" },
+        { "title": "Shape of You", "artist": "Ed Sheeran", "hint": "O zakochaniu w kształcie ciała", "audioFile": "pop_2.mp3" },
+        { "title": "Rolling in the Deep", "artist": "Adele", "hint": "Mogliśmy mieć wszystko", "audioFile": "pop_3.mp3" },
+        { "title": "Billie Jean", "artist": "Michael Jackson", "hint": "Ona twierdzi, że jestem ojcem dziecka", "audioFile": "pop_4.mp3" },
+        { "title": "Smells Like Teen Spirit", "artist": "Nirvana", "hint": "Dziewczyny z pomponikami", "audioFile": "pop_5.mp3" }
+      ]
+    },
+    {
+      "id": "disco",
+      "name": "Disco",
+      "songs": [
+        { "title": "Stayin' Alive", "artist": "Bee Gees", "hint": "Chodzić ulicą w rytmie muzyki", "audioFile": "disco_1.mp3" },
+        { "title": "YMCA", "artist": "Village People", "hint": "Inicjały organizacji dla młodych", "audioFile": "disco_2.mp3" },
+        { "title": "Dancing Queen", "artist": "ABBA", "hint": "Masz zaledwie 17 lat", "audioFile": "disco_3.mp3" },
+        { "title": "Night Fever", "artist": "Bee Gees", "hint": "Gorączka nocy", "audioFile": "disco_4.mp3" },
+        { "title": "I Will Survive", "artist": "Gloria Gaynor", "hint": "Przeżyję bez ciebie", "audioFile": "disco_5.mp3" }
+      ]
+    },
+    {
+      "id": "rock",
+      "name": "Rock",
+      "songs": [
+        { "title": "Sweet Child O' Mine", "artist": "Guns N' Roses", "hint": "Ona ma oczy koloru nieba", "audioFile": "rock_1.mp3" },
+        { "title": "Stairway to Heaven", "artist": "Led Zeppelin", "hint": "Kobieta kupuje schody do nieba", "audioFile": "rock_2.mp3" },
+        { "title": "Hotel California", "artist": "Eagles", "hint": "Możesz się wymeldować, ale nigdy wyjść", "audioFile": "rock_3.mp3" },
+        { "title": "Back in Black", "artist": "AC/DC", "hint": "Powrót w czerni", "audioFile": "rock_4.mp3" },
+        { "title": "Welcome to the Jungle", "artist": "Guns N' Roses", "hint": "Witaj w dżungli", "audioFile": "rock_5.mp3" }
+      ]
+    },
+    {
+      "id": "polska",
+      "name": "Polska",
+      "songs": [
+        { "title": "Autobiografia", "artist": "Lady Pank", "hint": "Autobiografia... życie nie jest łatwe", "audioFile": "polska_1.mp3" },
+        { "title": "Chłopcy", "artist": "Golec uOrkiestra", "hint": "Chłopcy idą w miasto", "audioFile": "polska_2.mp3" },
+        { "title": "Jest taka jedna chwila", "artist": "Budka Suflera", "hint": "Jedna chwila w życiu", "audioFile": "polska_3.mp3" },
+        { "title": "Takie Tango", "artist": "Ryszard Rynkowski", "hint": "Tango na dwoje", "audioFile": "polska_4.mp3" },
+        { "title": "Kolorowe jarmarki", "artist": "Czerwone Gitary", "hint": "Kolorowe jarmarki i wesołe jarmarki", "audioFile": "polska_5.mp3" }
+      ]
+    },
+    {
+      "id": "filmy",
+      "name": "Z Filmów",
+      "songs": [
+        { "title": "My Heart Will Go On", "artist": "Celine Dion (Titanic)", "hint": "Z największego katastrofy morskiej w filmie", "audioFile": "filmy_1.mp3" },
+        { "title": "Eye of the Tiger", "artist": "Survivor (Rocky III)", "hint": "Muzyka treningowa boksera", "audioFile": "filmy_2.mp3" },
+        { "title": "Let It Go", "artist": "Idina Menzel (Frozen)", "hint": "Pieśń lodowej królowej", "audioFile": "filmy_3.mp3" },
+        { "title": "A Whole New World", "artist": "Aladdin", "hint": "Lot na magicznym dywanie", "audioFile": "filmy_4.mp3" },
+        { "title": "Circle of Life", "artist": "Elton John (Lew Król)", "hint": "Krąg życia na sawannie", "audioFile": "filmy_5.mp3" }
+      ]
+    },
+    {
+      "id": "lata90",
+      "name": "Lata 90.",
+      "songs": [
+        { "title": "Macarena", "artist": "Los Del Rio", "hint": "Imię kobiety, taniec z ramionami", "audioFile": "lata90_1.mp3" },
+        { "title": "Barbie Girl", "artist": "Aqua", "hint": "Jestem lalką Barbie", "audioFile": "lata90_2.mp3" },
+        { "title": "Blue", "artist": "Eiffel 65", "hint": "Da ba dee da ba daa", "audioFile": "lata90_3.mp3" },
+        { "title": "Volare", "artist": "Gipsy Kings", "hint": "Latać wysoko w niebieskim niebie", "audioFile": "lata90_4.mp3" },
+        { "title": "Wannabe", "artist": "Spice Girls", "hint": "Powiedzmy mi czego chcesz, czego naprawdę chcesz", "audioFile": "lata90_5.mp3" }
+      ]
+    }
+  ]
+}
