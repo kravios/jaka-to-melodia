@@ -351,6 +351,9 @@ io.on('connection', (socket) => {
     resetBuzz();
     stopPointsTimer();
     audioCmd('reset');
+    gameState.currentSong = null;
+    gameState.currentCategory = null;
+    gameState.wrongAnswerers = [];
     broadcastState();
     sendHostState();
   });
