@@ -411,8 +411,8 @@ socket.on('bidPlaced', ({ playerId, playerName, seconds }) => {
 socket.on('songReveal', ({ title, artist, correct }) => {
   setStatus(
     correct
-      ? '✓ Zgadnięto: ' + title + ' – ' + artist
-      : '✗ Nikt nie odgadł: ' + title + ' – ' + artist,
+      ? 'Zgadnięto: ' + title + ' – ' + artist
+      : 'Nikt nie odgadł: ' + title + ' – ' + artist,
     !correct
   );
 });
