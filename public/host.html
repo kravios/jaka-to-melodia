@@ -192,6 +192,10 @@ select {
     <div class="card section" id="sectionRound">
       <h3 id="roundTitle">Runda 1 – Wybierz kategorię</h3>
       <div class="categories-grid" id="categoriesGrid"></div>
+      <div id="endRoundSection" style="display:none;margin-top:14px;text-align:center">
+        <div style="color:#f7c948;margin-bottom:8px;font-size:0.85rem">Wszystkie piosenki wykorzystane</div>
+        <button class="btn btn-yellow btn-lg" onclick="goToLobby()">Zakończ rundę →</button>
+      </div>
     </div>
 
     <!-- SONG IN PLAY -->
@@ -247,6 +251,7 @@ select {
         </div>
       </div>
       <hr class="separator">
+      <div id="bidTurnInfo" style="color:#f7c948;font-size:0.88rem;margin-bottom:6px"></div>
       <div class="bid-table" id="bidTable"></div>
       <hr class="separator">
       <div class="round-btns">
@@ -330,6 +335,19 @@ select {
   </div>
 </div>
 
+<!-- TIEBREAK MODAL -->
+<div id="tiebreakModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1000;align-items:center;justify-content:center">
+  <div style="background:#16213e;border:2px solid #f7c948;border-radius:16px;padding:28px;max-width:480px;width:90%">
+    <h2 style="color:#f7c948;margin-bottom:8px;font-size:1.4rem">Remis!</h2>
+    <p style="color:#aaa;margin-bottom:16px;font-size:0.9rem">Wybierz 2 graczy, którzy przechodzą do Rundy 3:</p>
+    <div id="tiebreakPlayers" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px"></div>
+    <div class="round-btns">
+      <button class="btn btn-yellow" onclick="confirmTiebreak()">Potwierdź wybór (2 graczy)</button>
+      <button class="btn btn-gray btn-sm" onclick="document.getElementById('tiebreakModal').style.display='none'">Anuluj</button>
+    </div>
+  </div>
+</div>
+
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const socket = io();
@@ -338,6 +356,8 @@ let gameState = {};
 let categories = [];
 let audioFiles = new Set();
 let currentBidSeconds = 7;
+let tiebreakEligible = [];
+let tiebreakSelected = [];
 
 // Management state
 let localSongs = null;
@@ -381,6 +401,14 @@ socket.on('gameState', (state) => {
     document.getElementById('buzzedName').textContent = state.buzzedPlayer.name;
   }
 
+  if (state.phase === 'round3' && state.round3.active && state.round3.currentTurn) {
+    const bidder = state.players.find(p => p.id === state.round3.currentTurn);
+    document.getElementById('bidTurnInfo').textContent =
+      (state.round3.firstBidDone ? 'Licytuje lub pasuje: ' : 'Zaczyna licytację: ') + (bidder?.name || '?');
+  } else {
+    document.getElementById('bidTurnInfo').textContent = '';
+  }
+
   if (state.round3.lowestBidder && !state.round3.active) {
     const p = state.players.find(p => p.id === state.round3.lowestBidder);
     document.getElementById('biddingWinnerName').textContent = p?.name || '?';
@@ -408,6 +436,21 @@ socket.on('bidPlaced', ({ playerId, playerName, seconds }) => {
   updateBidTable(hostState.round3bids);
   setStatus(playerName + ' licytuje: ' + seconds + 's');
 });
+socket.on('tiebreakNeeded', ({ eligible }) => {
+  tiebreakEligible = eligible;
+  tiebreakSelected = [];
+  document.getElementById('tiebreakPlayers').innerHTML = eligible.map(p => `
+    <div class="player-row" id="tb_${p.id}" onclick="toggleTiebreak('${p.id}')"
+         style="cursor:pointer;border:2px solid transparent;transition:border-color 0.15s">
+      <span>${esc(p.name)}</span>
+      <span class="player-score">${p.score} pkt</span>
+    </div>
+  `).join('');
+  document.getElementById('tiebreakModal').style.display = 'flex';
+});
+
+socket.on('gameError', (msg) => setStatus('Błąd: ' + msg, true));
+
 socket.on('songReveal', ({ title, artist, correct }) => {
   setStatus(
     correct
@@ -446,7 +489,7 @@ function updatePhase(phase) {
     document.getElementById('roundTitle').textContent = phase === 'round1'
       ? 'Runda 1 – Wybierz kategorię (100→200 pkt)'
       : 'Runda 2 – Wybierz kategorię (200→100 pkt)';
-    if (hostState.currentSong) showSection('sectionSong');
+    if (hostState.currentSong || gameState.currentCategory) showSection('sectionSong');
   } else if (phase === 'round3') {
     showSection('sectionRound3');
     if (hostState.currentSong) showSection('sectionBidding');
@@ -515,6 +558,12 @@ function updateCategories(cats) {
       </button>
     `).join('');
   });
+  // Show "end round" button when all songs exhausted
+  const endBtn = document.getElementById('endRoundSection');
+  if (endBtn) {
+    const allDone = cats.every(c => c.remaining === 0);
+    endBtn.style.display = allDone ? 'block' : 'none';
+  }
 }
 
 function buildCategorySelectors() {
@@ -574,6 +623,28 @@ function esc(s) {
 
 function startRound(n) { socket.emit('startRound', n); }
 function startRound3()  { socket.emit('startRound3'); }
+
+function toggleTiebreak(playerId) {
+  const idx = tiebreakSelected.indexOf(playerId);
+  const el = document.getElementById('tb_' + playerId);
+  if (idx === -1) {
+    if (tiebreakSelected.length >= 2) return;
+    tiebreakSelected.push(playerId);
+    el.style.borderColor = '#f7c948';
+  } else {
+    tiebreakSelected.splice(idx, 1);
+    el.style.borderColor = 'transparent';
+  }
+}
+
+function confirmTiebreak() {
+  if (tiebreakSelected.length !== 2) { alert('Wybierz dokładnie 2 graczy!'); return; }
+  document.getElementById('tiebreakModal').style.display = 'none';
+  const p1 = tiebreakEligible.find(p => p.id === tiebreakSelected[0]);
+  const p2 = tiebreakEligible.find(p => p.id === tiebreakSelected[1]);
+  const [q1, q2] = p1.score >= p2.score ? [p1, p2] : [p2, p1];
+  socket.emit('resolveRound3Tiebreak', { q1Id: q1.id, q2Id: q2.id });
+}
 function resetGame()    { if (confirm('Zresetować punkty wszystkich graczy?')) socket.emit('resetGame'); }
 function goToLobby()    { if (confirm('Wrócić do menu? Punkty graczy zostaną zachowane.')) socket.emit('goToLobby'); }
 

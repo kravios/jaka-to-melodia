@@ -92,7 +92,7 @@ let gameState = {
   timer: null,
   points: 100,
   pointsDirection: 'up',
-  round3: { bids: {}, lowestBid: 7, lowestBidder: null, active: false },
+  round3: { bids: {}, lowestBid: 8, lowestBidder: null, active: false, qualifiers: [], currentTurn: null, firstBidDone: false },
   final: { player: null, categoryId: null, songIndex: 0, timeLeft: 60, correctCount: 0, timer: null },
   usedSongs: {}
 };
@@ -120,7 +120,10 @@ function broadcastState() {
       bids: gameState.round3.bids,
       lowestBid: gameState.round3.lowestBid,
       lowestBidder: gameState.round3.lowestBidder,
-      active: gameState.round3.active
+      active: gameState.round3.active,
+      qualifiers: gameState.round3.qualifiers,
+      currentTurn: gameState.round3.currentTurn,
+      firstBidDone: gameState.round3.firstBidDone
     },
     final: {
       player: gameState.final.player
@@ -194,6 +197,22 @@ function getNextSong(categoryId) {
   return { ...cat.songs[idx], categoryId };
 }
 
+function beginRound3(q1Id, q2Id) {
+  gameState.phase = 'round3';
+  gameState.round = 3;
+  gameState.usedSongs = {};
+  gameState.currentSong = null;
+  gameState.currentCategory = null;
+  gameState.wrongAnswerers = [];
+  gameState.round3 = {
+    bids: {}, lowestBid: 8, lowestBidder: null, active: false,
+    qualifiers: [q1Id, q2Id], currentTurn: q1Id, firstBidDone: false
+  };
+  audioCmd('pause');
+  broadcastState();
+  sendHostState();
+}
+
 // ── Socket.IO ─────────────────────────────────────────────────────────────────
 
 io.on('connection', (socket) => {
@@ -240,7 +259,7 @@ io.on('connection', (socket) => {
     gameState.currentCategory = null;
     gameState.wrongAnswerers = [];
     gameState.usedSongs = {};
-    gameState.round3 = { bids: {}, lowestBid: 7, lowestBidder: null, active: false };
+    gameState.round3 = { bids: {}, lowestBid: 8, lowestBidder: null, active: false, qualifiers: [], currentTurn: null, firstBidDone: false };
     gameState.final = { player: null, categoryId: null, songIndex: 0, timeLeft: 60, correctCount: 0, timer: null };
     // scores preserved
     broadcastState();
@@ -399,15 +418,28 @@ io.on('connection', (socket) => {
 
   socket.on('startRound3', () => {
     if (!isHost()) return;
-    gameState.phase = 'round3';
-    gameState.round = 3;
-    gameState.usedSongs = {};
-    gameState.currentSong = null;
-    gameState.currentCategory = null;
-    gameState.round3 = { bids: {}, lowestBid: 7, lowestBidder: null, active: false };
-    audioCmd('pause');
-    broadcastState();
-    sendHostState();
+    const ranked = Object.entries(gameState.players)
+      .filter(([, p]) => !p.isHost)
+      .map(([id, p]) => ({ id, name: p.name, score: p.score }))
+      .sort((a, b) => b.score - a.score);
+    if (ranked.length < 2) {
+      socket.emit('gameError', 'Potrzeba co najmniej 2 graczy do rundy 3');
+      return;
+    }
+    const secondScore = ranked[1].score;
+    const eligible = ranked.filter(p => p.score >= secondScore);
+    if (eligible.length === 2) {
+      beginRound3(eligible[0].id, eligible[1].id);
+    } else {
+      socket.emit('tiebreakNeeded', {
+        eligible: eligible.map(p => ({ id: p.id, name: p.name, score: p.score }))
+      });
+    }
+  });
+
+  socket.on('resolveRound3Tiebreak', ({ q1Id, q2Id }) => {
+    if (!isHost()) return;
+    beginRound3(q1Id, q2Id);
   });
 
   socket.on('startBidding', ({ categoryId }) => {
@@ -416,7 +448,11 @@ io.on('connection', (socket) => {
     if (!song) { socket.emit('error', 'Brak piosenek'); return; }
     gameState.currentSong = song;
     gameState.currentCategory = categoryId;
-    gameState.round3 = { bids: {}, lowestBid: 7, lowestBidder: null, active: true };
+    const { qualifiers } = gameState.round3;
+    gameState.round3 = {
+      bids: {}, lowestBid: 8, lowestBidder: null, active: true,
+      qualifiers, currentTurn: qualifiers[0], firstBidDone: false
+    };
     audioCmd('pause');
     if (song.audioFile) audioCmd('load', { file: song.audioFile });
     io.emit('biddingStarted', {
@@ -429,16 +465,33 @@ io.on('connection', (socket) => {
 
   socket.on('placeBid', (seconds) => {
     if (gameState.phase !== 'round3' || !gameState.round3.active) return;
-    if (gameState.players[socket.id]?.isHost) return;
+    if (!gameState.round3.qualifiers.includes(socket.id)) return;
+    if (gameState.round3.currentTurn !== socket.id) return;
     const bid = parseInt(seconds);
     if (bid < 1 || bid > 7) return;
-    const currentBid = gameState.round3.bids[socket.id];
-    if (currentBid !== undefined && currentBid <= bid) return;
     if (bid >= gameState.round3.lowestBid) return;
     gameState.round3.bids[socket.id] = bid;
     gameState.round3.lowestBid = bid;
     gameState.round3.lowestBidder = socket.id;
+    gameState.round3.firstBidDone = true;
+    const [q1, q2] = gameState.round3.qualifiers;
+    gameState.round3.currentTurn = socket.id === q1 ? q2 : q1;
     io.emit('bidPlaced', { playerId: socket.id, playerName: gameState.players[socket.id]?.name, seconds: bid });
+    broadcastState();
+    sendHostState();
+  });
+
+  socket.on('passBid', () => {
+    if (gameState.phase !== 'round3' || !gameState.round3.active) return;
+    if (!gameState.round3.qualifiers.includes(socket.id)) return;
+    if (gameState.round3.currentTurn !== socket.id) return;
+    if (!gameState.round3.firstBidDone) return; // player 1 must bid first
+    gameState.round3.active = false;
+    const winner = gameState.round3.lowestBidder;
+    io.emit('biddingClosed', {
+      winner: winner ? { id: winner, name: gameState.players[winner]?.name } : null,
+      seconds: gameState.round3.lowestBid
+    });
     broadcastState();
     sendHostState();
   });
@@ -580,7 +633,7 @@ io.on('connection', (socket) => {
     gameState.wrongAnswerers = [];
     gameState.points = 100;
     gameState.usedSongs = {};
-    gameState.round3 = { bids: {}, lowestBid: 7, lowestBidder: null, active: false };
+    gameState.round3 = { bids: {}, lowestBid: 8, lowestBidder: null, active: false, qualifiers: [], currentTurn: null, firstBidDone: false };
     gameState.final = { player: null, categoryId: null, songIndex: 0, timeLeft: 60, correctCount: 0, timer: null };
     audioCmd('reset');
     broadcastState();

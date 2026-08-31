@@ -251,14 +251,26 @@
     } else if (phase === 'round3') {
       buzzBtn.style.display = 'none';
       status.textContent = 'Runda 3 – Licytacja';
-      if (state.round3.active) {
+      const qualifiers = state.round3.qualifiers || [];
+      const isQualifier = qualifiers.includes(myId);
+      const isMyTurn = state.round3.currentTurn === myId;
+      const canPass = state.round3.firstBidDone && isMyTurn;
+      if (state.round3.active && isQualifier) {
         bidSection.style.display = 'block';
-        renderBidButtons(state.round3.lowestBid, state.round3.bids);
+        renderBidButtons(state.round3.lowestBid, state.round3.bids, isMyTurn, canPass);
+        waitingMsg.textContent = isMyTurn
+          ? (state.round3.firstBidDone ? 'Twoja kolej – licytuj lub pasuj!' : 'Twoja kolej – zacznij licytację!')
+          : 'Czekaj na swoją kolej...';
+      } else if (state.round3.active && !isQualifier) {
+        bidSection.style.display = 'none';
+        waitingMsg.textContent = 'Kibicujesz w rundzie 3';
       } else {
         bidSection.style.display = 'none';
         if (state.round3.lowestBidder) {
           const winner = state.players.find(p => p.id === state.round3.lowestBidder);
           waitingMsg.textContent = (winner?.name || '?') + ' wygrywa licytację (' + state.round3.lowestBid + 's)';
+        } else {
+          waitingMsg.textContent = isQualifier ? 'Czekaj na wybór kategorii' : 'Kibicujesz w rundzie 3';
         }
       }
     } else if (phase === 'final') {
@@ -318,7 +330,7 @@
   socket.on('biddingStarted', () => {
     myBid = null;
     document.getElementById('waitingMsg').textContent = '';
-    renderBidButtons(7, {});
+    // UI handled by gameState
   });
 
   socket.on('bidPlaced', ({ playerId, seconds }) => {
@@ -356,12 +368,10 @@
   }
 
   function placeBid(seconds) {
-    if (myBid !== null && myBid <= seconds) return;
     socket.emit('placeBid', seconds);
-    myBid = seconds;
   }
 
-  function renderBidButtons(lowestBid, bids) {
+  function renderBidButtons(lowestBid, bids, isMyTurn, canPass) {
     const grid = document.getElementById('bidGrid');
     const myCurrentBid = bids[myId];
     grid.innerHTML = '';
@@ -369,13 +379,18 @@
       const btn = document.createElement('button');
       btn.className = 'bid-btn';
       btn.textContent = s + 's';
-      if (s === 7) btn.style.gridColumn = 'span 1'; // adjust layout
       if (myCurrentBid === s) btn.classList.add('my-bid');
-      if (s >= lowestBid || (myCurrentBid !== undefined && s >= myCurrentBid)) {
-        btn.disabled = true;
-      }
+      if (!isMyTurn || s >= lowestBid) btn.disabled = true;
       btn.onclick = () => placeBid(s);
       grid.appendChild(btn);
+    }
+    if (canPass) {
+      const passBtn = document.createElement('button');
+      passBtn.className = 'bid-btn';
+      passBtn.style.cssText = 'grid-column:span 4;border-color:#e74c3c;color:#e74c3c';
+      passBtn.textContent = 'PAS';
+      passBtn.onclick = () => socket.emit('passBid');
+      grid.appendChild(passBtn);
     }
     document.getElementById('bidSection').style.display = 'block';
   }
