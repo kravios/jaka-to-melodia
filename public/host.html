@@ -410,7 +410,14 @@ socket.on('bidPlaced', ({ playerId, playerName, seconds }) => {
 });
 socket.on('playerJoined', ({ name }) => setStatus(name + ' dołączył(a)'));
 socket.on('playerLeft',  ({ name }) => setStatus(name + ' odłączył(a) się'));
-socket.on('playerBuzzed', ({ name }) => setStatus(name + ' nacisnął(a) buzzer!', true));
+socket.on('playerBuzzed', ({ id, name }) => {
+  setStatus(name + ' nacisnął(a) buzzer!', true);
+  // Show buzzed section immediately without waiting for gameState round-trip
+  if (['round1', 'round2'].includes(gameState.phase)) {
+    document.getElementById('buzzedName').textContent = name;
+    showSection('sectionBuzzed');
+  }
+});
 
 // ── UI helpers ────────────────────────────────────────────────────────────────
 

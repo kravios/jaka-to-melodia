@@ -175,6 +175,7 @@
   let phase = 'lobby';
   let buzzLocked = false;
   let buzzedId = null;
+  let wrongAnswerers = [];
 
   document.getElementById('playerName').textContent = myName;
 
@@ -192,6 +193,7 @@
     phase = state.phase;
     buzzLocked = state.buzzLocked;
     buzzedId = state.buzzedPlayer?.id || null;
+    wrongAnswerers = state.wrongAnswerers || [];
 
     // update my score
     const me = state.players.find(p => p.id === myId);
@@ -224,11 +226,17 @@
       buzzBtn.style.display = 'block';
       const roundLabel = phase === 'round1' ? 'Runda 1' : 'Runda 2';
       status.textContent = roundLabel + (state.currentCategory ? ' – ' + state.currentCategory : '');
+      const iAmWrong = wrongAnswerers.includes(myId);
       if (buzzedId === myId) {
         buzzBtn.disabled = true;
         buzzBtn.classList.add('buzzed-me');
         buzzBtn.textContent = 'ODPOWIADASZ!';
         waitingMsg.textContent = '';
+      } else if (iAmWrong) {
+        buzzBtn.disabled = true;
+        buzzBtn.classList.remove('buzzed-me');
+        buzzBtn.textContent = 'ZABLOKOWANY';
+        waitingMsg.textContent = 'Już odpowiadałeś(-aś) – czekaj na nowe pytanie';
       } else if (buzzedId) {
         buzzBtn.disabled = true;
         buzzBtn.classList.remove('buzzed-me');
@@ -276,10 +284,18 @@
 
   socket.on('buzzReset', () => {
     const buzzBtn = document.getElementById('buzzBtn');
-    buzzBtn.disabled = false;
-    buzzBtn.classList.remove('buzzed-me');
-    buzzBtn.textContent = 'BUZZ!';
-    document.getElementById('waitingMsg').textContent = '';
+    const iAmWrong = wrongAnswerers.includes(myId);
+    if (iAmWrong) {
+      buzzBtn.disabled = true;
+      buzzBtn.classList.remove('buzzed-me');
+      buzzBtn.textContent = 'ZABLOKOWANY';
+      document.getElementById('waitingMsg').textContent = 'Już odpowiadałeś(-aś) – czekaj na nowe pytanie';
+    } else {
+      buzzBtn.disabled = false;
+      buzzBtn.classList.remove('buzzed-me');
+      buzzBtn.textContent = 'BUZZ!';
+      document.getElementById('waitingMsg').textContent = '';
+    }
     hideFeedback();
   });
 

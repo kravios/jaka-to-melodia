@@ -88,6 +88,7 @@ let gameState = {
   currentSong: null,
   buzzedPlayer: null,
   buzzLocked: false,
+  wrongAnswerers: [],
   timer: null,
   points: 100,
   pointsDirection: 'up',
@@ -113,6 +114,7 @@ function broadcastState() {
       ? { id: gameState.buzzedPlayer, name: gameState.players[gameState.buzzedPlayer]?.name }
       : null,
     buzzLocked: gameState.buzzLocked,
+    wrongAnswerers: gameState.wrongAnswerers,
     points: gameState.points,
     round3: {
       bids: gameState.round3.bids,
@@ -236,6 +238,7 @@ io.on('connection', (socket) => {
     gameState.round = 0;
     gameState.currentSong = null;
     gameState.currentCategory = null;
+    gameState.wrongAnswerers = [];
     gameState.usedSongs = {};
     gameState.round3 = { bids: {}, lowestBid: 7, lowestBidder: null, active: false };
     gameState.final = { player: null, categoryId: null, songIndex: 0, timeLeft: 60, correctCount: 0, timer: null };
@@ -253,6 +256,7 @@ io.on('connection', (socket) => {
     gameState.usedSongs = {};
     gameState.currentSong = null;
     gameState.currentCategory = null;
+    gameState.wrongAnswerers = [];
     resetBuzz();
     stopPointsTimer();
     audioCmd('pause');
@@ -274,6 +278,7 @@ io.on('connection', (socket) => {
     stopPointsTimer();
     audioCmd('reset');
     resetBuzz();
+    gameState.wrongAnswerers = [];
     gameState.currentSong = null;
     gameState.currentCategory = null;
     broadcastState();
@@ -287,6 +292,7 @@ io.on('connection', (socket) => {
     gameState.currentCategory = categoryId;
     gameState.currentSong = song;
     gameState.points = gameState.round === 1 ? 100 : 200;
+    gameState.wrongAnswerers = [];
     resetBuzz();
     stopPointsTimer();
     audioCmd('pause');
@@ -319,6 +325,7 @@ io.on('connection', (socket) => {
   socket.on('buzz', () => {
     if (gameState.buzzLocked) return;
     if (!gameState.players[socket.id] || gameState.players[socket.id].isHost) return;
+    if (gameState.wrongAnswerers.includes(socket.id)) return;
     if (['round1', 'round2'].includes(gameState.phase)) {
       gameState.buzzedPlayer = socket.id;
       gameState.buzzLocked = true;
@@ -350,11 +357,13 @@ io.on('connection', (socket) => {
 
   socket.on('wrongAnswer', () => {
     if (!isHost()) return;
+    const wrongId = gameState.buzzedPlayer;
     io.emit('answerResult', {
       correct: false,
-      playerId: gameState.buzzedPlayer,
-      playerName: gameState.players[gameState.buzzedPlayer]?.name
+      playerId: wrongId,
+      playerName: gameState.players[wrongId]?.name
     });
+    if (wrongId) gameState.wrongAnswerers.push(wrongId);
     gameState.buzzedPlayer = null;
     gameState.buzzLocked = false;
     io.emit('buzzReset');
@@ -543,6 +552,7 @@ io.on('connection', (socket) => {
     gameState.currentCategory = null;
     gameState.buzzedPlayer = null;
     gameState.buzzLocked = false;
+    gameState.wrongAnswerers = [];
     gameState.points = 100;
     gameState.usedSongs = {};
     gameState.round3 = { bids: {}, lowestBid: 7, lowestBidder: null, active: false };
