@@ -14,6 +14,9 @@ app.use(express.json());
 
 let songsData = JSON.parse(fs.readFileSync(path.join(__dirname, 'data/songs.json'), 'utf8'));
 
+// Ensure audio directory exists (needed on fresh Render deploys)
+fs.mkdirSync(path.join(__dirname, 'public/audio'), { recursive: true });
+
 // ── REST API ──────────────────────────────────────────────────────────────────
 
 app.get('/api/audio-files', (req, res) => {

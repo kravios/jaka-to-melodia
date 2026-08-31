@@ -323,9 +323,11 @@
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const socket = io();
-socket.emit('joinDisplay');
 
 document.getElementById('joinUrl').textContent = window.location.origin;
+
+// Re-emit on every (re)connect — same pattern as host.html
+socket.on('connect', () => socket.emit('joinDisplay'));
 
 // --- Audio control ---
 const audio = document.getElementById('gameAudio');
@@ -358,6 +360,7 @@ let categories = [];
 socket.on('joinedAsDisplay', ({ categories: cats }) => { categories = cats; });
 
 socket.on('gameState', (state) => {
+  lastState = state;
   switchView(state.phase);
   renderScoreboard(state.players);
 
@@ -425,7 +428,6 @@ socket.on('biddingClosed', ({ winner, seconds }) => {
 });
 
 let lastState = null;
-socket.on('gameState', s => { lastState = s; });
 
 function updateBidDisplay() {
   if (!lastState) return;

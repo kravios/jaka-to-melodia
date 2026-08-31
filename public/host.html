@@ -366,6 +366,9 @@ socket.on('hostState', (hs) => {
   updateSongDisplay(hs.currentSong);
   updateCategories(hs.categories);
   if (hs.phase === 'round3') updateBidTable(hs.round3bids);
+  // Re-run phase layout now that hostState (with currentSong) is fresh —
+  // fixes race where gameState arrived before hostState and hid sectionSong.
+  if (gameState.phase) updatePhase(gameState.phase);
 });
 
 socket.on('gameState', (state) => {
