@@ -271,7 +271,8 @@
       <div class="lobby-title">Jaka to <span>melodia?</span></div>
       <div class="lobby-sub">Dołącz do gry na swoim telefonie</div>
       <div class="qr-hint" id="joinUrl">Adres strony: ładowanie...</div>
-      <div id="lobbyPlayers" style="font-size:1.2rem;color:#aaa"></div>
+      <div id="qrCode" style="background:white;padding:14px;border-radius:14px;margin-top:12px;display:inline-block"></div>
+      <div id="lobbyPlayers" style="font-size:1.2rem;color:#aaa;margin-top:12px"></div>
     </div>
   </div>
 
@@ -353,11 +354,19 @@
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const socket = io();
 
-document.getElementById('joinUrl').textContent = window.location.origin;
+const joinUrl = window.location.origin;
+document.getElementById('joinUrl').textContent = 'Dołącz: ' + joinUrl;
+new QRCode(document.getElementById('qrCode'), {
+  text: joinUrl,
+  width: 220, height: 220,
+  colorDark: '#000000', colorLight: '#ffffff',
+  correctLevel: QRCode.CorrectLevel.H
+});
 
 // Re-emit on every (re)connect — same pattern as host.html
 socket.on('connect', () => socket.emit('joinDisplay'));

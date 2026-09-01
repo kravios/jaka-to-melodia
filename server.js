@@ -654,10 +654,40 @@ io.on('connection', (socket) => {
   });
 });
 
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`Jaka to melodia? → http://localhost:${PORT}`);
-  console.log(`Host   → http://localhost:${PORT}/host.html`);
-  console.log(`Ekran  → http://localhost:${PORT}/display.html`);
-  console.log(`Gracze → http://localhost:${PORT}`);
-});
+function resetStateForTesting() {
+  clearInterval(gameState.timer);
+  if (gameState.final.timer) clearInterval(gameState.final.timer);
+  gameState.phase = 'lobby';
+  gameState.players = {};
+  gameState.displays = new Set();
+  gameState.round = 0;
+  gameState.currentCategory = null;
+  gameState.currentSong = null;
+  gameState.buzzedPlayer = null;
+  gameState.buzzLocked = false;
+  gameState.wrongAnswerers = [];
+  gameState.timer = null;
+  gameState.points = 100;
+  gameState.pointsDirection = 'up';
+  gameState.round3 = { bids: {}, lowestBid: 8, lowestBidder: null, active: false, qualifiers: [], currentTurn: null, firstBidDone: false };
+  gameState.final = { player: null, categoryId: null, songIndex: 0, timeLeft: 60, correctCount: 0, timer: null };
+  gameState.usedSongs = {};
+}
+
+function setPlayerScoreForTesting(socketId, score) {
+  if (gameState.players[socketId]) gameState.players[socketId].score = score;
+}
+
+function getSongsData() { return songsData; }
+
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  server.listen(PORT, () => {
+    console.log(`Jaka to melodia? → http://localhost:${PORT}`);
+    console.log(`Host   → http://localhost:${PORT}/host.html`);
+    console.log(`Ekran  → http://localhost:${PORT}/display.html`);
+    console.log(`Gracze → http://localhost:${PORT}`);
+  });
+}
+
+module.exports = { server, resetStateForTesting, setPlayerScoreForTesting, getSongsData };
